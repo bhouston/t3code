@@ -424,6 +424,10 @@ publicHoistPattern:
   - "@cursor/sdk-*"
 
 minimumReleaseAgeExclude:
+  - verifyscript
+  - "@verifyscript/*"
+  - "@clidoc/*"
+  - yargs-file-commands
   - "@legendapp/list@3.9.0"
   - "@effect/tsgo-darwin-arm64@0.80.0"
   - "@effect/tsgo-darwin-x64@0.80.0"
