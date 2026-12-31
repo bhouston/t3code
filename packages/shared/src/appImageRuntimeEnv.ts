@@ -12,6 +12,10 @@ interface NormalizedPosixPath {
   readonly parts: readonly string[];
 }
 
+/**
+ * @ensures result.absolute === value.startsWith("/")
+ * @ensures dotsAndEmptyPartsGo: result.parts.every((part) => part !== "" && part !== ".")
+ */
 function normalizePosixPath(value: string): NormalizedPosixPath {
   const segments = value.split("/");
   const parts = segments.filter((part) => part !== "" && part !== ".");
@@ -21,6 +25,7 @@ function normalizePosixPath(value: string): NormalizedPosixPath {
   };
 }
 
+/** @ensures implies(segment.startsWith("/") !== appDir.absolute, !result) */
 function isPathSegmentUnderAppDir(segment: string, appDir: NormalizedPosixPath): boolean {
   const normalized = normalizePosixPath(segment);
   // Where ".." lands depends on symlinks, so such an entry may point outside the mount; keep it.

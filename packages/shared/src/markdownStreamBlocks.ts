@@ -24,12 +24,27 @@ const UNCLOSED_HTML_PATTERN =
 const BLANK_LINE_PATTERN = /^[ \t]*$/;
 // After a blank line these still continue the previous block: a list item or indented content.
 const LIST_ITEM_PATTERN = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
+/**
+ * @ensures indentedLinesContinue: implies(line.startsWith(" ") || line.startsWith("\t"), result)
+ * @ensures listItemsContinue: implies(line === "- a" || line === "1. a" || line === "*", result)
+ * @ensures textDoesNot: implies(line === "" || line === "text" || line === "**bold**", !result)
+ */
 const continuesBlock = (line: string) => /^[ \t]/.test(line) || LIST_ITEM_PATTERN.test(line);
 // Claude insight fences render as one callout, so they stay in one block until the closing rule.
 const INSIGHT_OPEN_PATTERN = /^( {0,3})(`?)★ Insight[ \t]+─{3,}\2[ \t]*$/u;
 const INSIGHT_CLOSE_PATTERN = /^( {0,3})(`?)─{3,}\2[ \t]*$/u;
+/**
+ * @requires Number.isSafeInteger(index) && 0 <= index
+ * @ensures nothingAfterTheEnd: implies(index >= line.length, !result)
+ * @ensures implies(index < line.length, result === (line.charCodeAt(index) === 32 || line.charCodeAt(index) === 9))
+ */
 const isSpaceOrTab = (line: string, index: int) =>
   line.charAt(index) === " " || line.charAt(index) === "\t";
+/**
+ * @requires Number.isSafeInteger(index) && 0 <= index
+ * @ensures nothingAfterTheEnd: implies(index >= line.length, !result)
+ * @ensures implies(index < line.length && line.charAt(index) === "7", result) && implies(index < line.length && line.charAt(index) === "a", !result)
+ */
 const isDigit = (line: string, index: int) =>
   line.charAt(index) >= "0" && line.charAt(index) <= "9";
 

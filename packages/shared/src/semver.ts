@@ -24,6 +24,10 @@ function normalizeSemverVersion(version: string): string {
     segments.push(trimmed);
   }
 
+  /**
+   * @invariant segments.length >= 0
+   * @decreases Math.max(0, 3 - segments.length)
+   */
   while (segments.length > 0 && segments.length < 3) {
     segments.push("0");
   }
@@ -70,6 +74,10 @@ export function parseSemver(value: string): ParsedSemver | null {
   };
 }
 
+/**
+ * @ensures implies(prerelease === undefined || prerelease === "", result.length === 0)
+ * @ensures noEmptySegments: result.every((segment) => segment.length > 0)
+ */
 function parsePrereleaseSegments(prerelease: string | undefined): ReadonlyArray<string> {
   if (prerelease === undefined) {
     return [];
@@ -85,6 +93,12 @@ function parsePrereleaseSegments(prerelease: string | undefined): ReadonlyArray<
   return segments;
 }
 
+/**
+ * @ensures result === -1 || result === 0 || result === 1
+ * @ensures equalOnesCompareEqual: implies(left === right, result === 0)
+ * @ensures numbersComeBeforeNames: implies(left === "1" && right === "beta", result === -1) && implies(left === "beta" && right === "1", result === 1)
+ * @ensures numbersCompareByValue: implies(left === "9" && right === "10", result === -1)
+ */
 function comparePrereleaseIdentifier(left: string, right: string): number {
   const leftNumeric = SEMVER_NUMBER_SEGMENT.test(left);
   const rightNumeric = SEMVER_NUMBER_SEGMENT.test(right);

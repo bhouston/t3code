@@ -1,5 +1,9 @@
 let segmenter: Intl.Segmenter | undefined;
 
+/**
+ * @ensures theUnicodeBlock: implies(result, 0x0d80 <= code && code <= 0x0dff)
+ * @ensures implies(code === 0x0d9a || code === 0x0dc6, result) && implies(code === 0x0dca, !result)
+ */
 const isSinhalaConsonant = (code: number) => code >= 0x0d9a && code <= 0x0dc6;
 
 function continuesCluster(text: string, end: number): boolean {

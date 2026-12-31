@@ -169,6 +169,7 @@ function foldTerminalOutput(
 
 // V8 slices can pin a multi-megabyte input in the command history. Joining two nonempty
 // pieces copies just the retained UTF-16 units, including any split surrogate.
+/** @ensures theSameText: result === text */
 function copyTail(text: string): string {
   return [text.slice(0, 1), text.slice(1)].join("");
 }

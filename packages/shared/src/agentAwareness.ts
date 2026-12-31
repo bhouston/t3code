@@ -35,6 +35,8 @@ export interface SubagentRequestAwareness {
  * Turn items that can start or end a subagent's user-only wait: its secret or link card,
  * or a user message that moves past a link card. Filters that drop subagent transcript
  * updates must keep these, or the parent's "Input needed" never appears or never clears.
+ * @ensures implies(item.type === "secret_request" || item.type === "link_request" || item.type === "user_message", result)
+ * @ensures onlyTheseThree: implies(item.type === "assistant_message" || item.type === "" || item.type === "command_execution", !result)
  */
 export const turnItemCanChangeUserWait = (item: { readonly type: string }) =>
   item.type === "secret_request" || item.type === "link_request" || item.type === "user_message";
@@ -248,6 +250,11 @@ function resolveThreadAwarenessPhaseV2(
   }
 }
 
+/**
+ * @ensures neverEmpty: result.length > 0
+ * @ensures implies(phase === "waiting_for_input", result === "Waiting for input") && implies(phase === "completed", result === "Agent finished")
+ * @ensures onlyFailuresSayFailed: (result === "Agent failed") === (phase === "failed")
+ */
 function headlineForPhase(phase: AgentAwarenessPhase): string {
   switch (phase) {
     case "starting":

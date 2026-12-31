@@ -25,6 +25,10 @@ function getIntegerFormatter(): Intl.NumberFormat {
 }
 
 // Clients pass their UI locale; English (and the server, which passes none) keeps en-US.
+/**
+ * @ensures englishIsAmerican: implies(locale === undefined || locale === "en", result === "en-US")
+ * @ensures otherLocalesAreKept: implies(locale !== undefined && locale !== "en", result === locale)
+ */
 function formatLocale(locale: string | undefined): string {
   return locale === undefined || locale === "en" ? "en-US" : locale;
 }
@@ -49,6 +53,10 @@ function numberFormatter(locale: string, currency: boolean): Intl.NumberFormat {
   return formatter;
 }
 
+/**
+ * @requires Number.isSafeInteger(count)
+ * @ensures implies(count === 3, result.startsWith("3 malformed"))
+ */
 export function formatMalformedUsageWarning(count: number): string {
   return `${count} malformed or inconsistent usage record(s) were skipped; usage may be incomplete.`;
 }

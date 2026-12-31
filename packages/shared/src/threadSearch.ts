@@ -1,5 +1,9 @@
 // A typed straight apostrophe or double quote finds a curly one: iOS keyboards type "’" and "“”".
 const FOLDABLE_CHARACTER = /[ς‘’“”]/;
+/**
+ * @ensures offsetsAreKept: result.length === text.length
+ * @ensures implies(text === "", result === "")
+ */
 const foldCharacters = (text: string) =>
   FOLDABLE_CHARACTER.test(text)
     ? text.replace(/ς/g, "σ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
@@ -9,6 +13,7 @@ const foldCharacters = (text: string) =>
 const foldThreadSearchCase = (text: string) =>
   foldCharacters(text.replaceAll("İ", "i").toLowerCase());
 
+/** @ensures implies(text === "", result === "") */
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // İ can also be stored as I and a combining dot, which a plain i finds too.
 const foldedPattern = (text: string) => escapeRegExp(text).replace(/i(?!\u0307)/g, "i\\u0307?");

@@ -550,6 +550,10 @@ function parseT3McpToolName(value: string): string | null {
   return longest;
 }
 
+/**
+ * @ensures implies(server === "t3-code" || server === "T3-Code", result) && implies(server === "github", !result)
+ * @ensures implies(server === "", !result)
+ */
 export function isT3McpServerName(server: string): boolean {
   return T3_MCP_SERVER_ALIASES.has(server.toLowerCase());
 }

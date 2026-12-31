@@ -54,10 +54,19 @@ export const fromLenientJson = <S extends Schema.Top>(schema: S) =>
 /** Reads JSON that may hold comments and trailing commas. */
 export const decodeLenientUnknown = Schema.decodeExit(fromLenientJson(Schema.Unknown));
 
+/**
+ * @requires Number.isSafeInteger(start) && 0 <= start && start <= text.length
+ * @ensures atAClosingBrace: result === -1 || (start <= result && result < text.length && text.charAt(result) === "}")
+ */
 function balancedObjectEnd(text: string, start: int): number {
   let depth = 0;
   let inString = false;
   let escaping = false;
+  /**
+   * @invariant start <= index && index <= text.length
+   * @invariant Math.abs(depth) <= index - start
+   * @decreases text.length - index
+   */
   for (let index = start; index < text.length; index += 1) {
     const char = text.charAt(index);
     if (inString) {

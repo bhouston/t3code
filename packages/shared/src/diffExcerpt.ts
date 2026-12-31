@@ -10,6 +10,11 @@ export interface DiffExcerptLine {
 
 export const DIFF_EXCERPT_TRUNCATION_MARKER = "\n… truncated …";
 
+/**
+ * @ensures result.length === 1
+ * @ensures implies(change === "add", result === "+") && implies(change === "delete", result === "-")
+ * @ensures contextHasNoMarker: implies(change !== "add" && change !== "delete", result === " ")
+ */
 export function diffChangeMarker(change: DiffExcerptLine["change"]): string {
   if (change === "add") return "+";
   if (change === "delete") return "-";

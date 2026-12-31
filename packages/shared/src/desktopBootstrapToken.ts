@@ -8,6 +8,10 @@ export const DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 const utf8 = (value: string) => new TextEncoder().encode(value);
 
+/**
+ * @requires Number.isSafeInteger(nowMs) && nowMs >= 0
+ * @ensures theFirstTwelveHoursAreOneWindow: implies(nowMs < 43200000, result === 0)
+ */
 function windowIndex(nowMs: int): number {
   return Math.floor(nowMs / DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS);
 }

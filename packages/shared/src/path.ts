@@ -1,3 +1,7 @@
+/**
+ * @ensures letterColonSeparator: result === (value.length >= 2 && ((value.charCodeAt(0) >= 65 && value.charCodeAt(0) <= 90) || (value.charCodeAt(0) >= 97 && value.charCodeAt(0) <= 122)) && value[1] === ":" && (value.length === 2 || value[2] === "/" || value[2] === "\\"))
+ * @ensures posixPathsAreNot: implies(value.startsWith("/"), !result)
+ */
 export function isWindowsDrivePath(value: string): boolean {
   return /^[a-zA-Z]:([/\\]|$)/.test(value);
 }
@@ -7,6 +11,7 @@ export function gitBashPathToWindows(path: string): string {
   return path.replace(/^\/([a-zA-Z])(?:\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`);
 }
 
+/** @ensures result === (value.length >= 2 && value[0] === "\\" && value[1] === "\\") */
 export function isUncPath(value: string): boolean {
   return value.startsWith("\\\\");
 }
@@ -15,20 +20,32 @@ export function isUncPath(value: string): boolean {
  * Windows treats `/` and `\` alike, so any two leading separators name a UNC
  * or device path. Touching one makes Windows sign in to that host with the
  * user's NTLM credentials, so agent-authored paths must not reach one.
+ * @ensures twoSeparatorsOfEitherKind: result === (value.length >= 2 && (value[0] === "/" || value[0] === "\\") && (value[1] === "/" || value[1] === "\\"))
  */
 export function isNetworkPath(value: string): boolean {
   return /^[\\/]{2}/.test(value);
 }
 
-/** A `\\wsl.localhost\<distro>` or `\\wsl$\<distro>` share: a WSL distro's files seen from Windows over 9P. */
+/**
+ * A `\\wsl.localhost\<distro>` or `\\wsl$\<distro>` share: a WSL distro's files seen from Windows over 9P.
+ * @ensures implies(value === "\\\\wsl.localhost\\Ubuntu\\home" || value === "\\\\wsl$\\Ubuntu", result) && implies(value === "/home/ada" || value === "C:\\repo", !result)
+ * @ensures implies(value === "", !result)
+ */
 export function isWslSharePath(value: string): boolean {
   return /^[\\/]{2}(?:[?.][\\/]UNC[\\/])?wsl(?:\.localhost|\$)[\\/]/i.test(value.trim());
 }
 
+/** @ensures uncOrDrive: result === (value.startsWith("\\\\") || (value.length >= 2 && ((value.charCodeAt(0) >= 65 && value.charCodeAt(0) <= 90) || (value.charCodeAt(0) >= 97 && value.charCodeAt(0) <= 122)) && value[1] === ":" && (value.length === 2 || value[2] === "/" || value[2] === "\\"))) */
 export function isWindowsAbsolutePath(value: string): boolean {
   return isUncPath(value) || isWindowsDrivePath(value);
 }
 
+/**
+ * @ensures startsWithADot: implies(result, value.startsWith("."))
+ * @ensures dotFilesAreNot: implies(value === ".env" || value === ".github" || value === "...", !result)
+ * @ensures implies(value === "." || value === ".." || value.startsWith("./") || value.startsWith("../"), result)
+ * @ensures bothSeparators: implies(value.startsWith(".\\") || value.startsWith("..\\"), result)
+ */
 export function isExplicitRelativePath(value: string): boolean {
   return (
     value === "." ||
@@ -40,11 +57,22 @@ export function isExplicitRelativePath(value: string): boolean {
   );
 }
 
+/**
+ * @ensures implies(value === "/" || value === "\\", result)
+ * @ensures bareDriveIsNoRoot: implies(value.length === 2, !result)
+ * @ensures driveRoot: implies(value.length > 1, result === (value.length === 3 && ((value.charCodeAt(0) >= 65 && value.charCodeAt(0) <= 90) || (value.charCodeAt(0) >= 97 && value.charCodeAt(0) <= 122)) && value[1] === ":" && (value[2] === "/" || value[2] === "\\")))
+ */
 function isRootPath(value: string): boolean {
   // Bare C: means the current directory on C, not its root; require the drive separator.
   return value === "/" || value === "\\" || /^[a-zA-Z]:[/\\]$/.test(value);
 }
 
+/**
+ * @ensures neverEmptiesAPath: implies(value.length > 0, result.length > 0)
+ * @ensures neverLonger: result.length <= value.length
+ * @ensures rootsAreKept: implies(value === "/" || value === "\\" || value === "C:\\" || value === "C:", result === value)
+ * @ensures cleanPathsAreKept: implies(value === "/repo" || value === "/repo/src" || value === "/repository" || value === "C:\\Repo", result === value)
+ */
 function trimTrailingPathSeparators(value: string): string {
   if (value.length === 0 || isRootPath(value) || /^[a-zA-Z]:$/.test(value)) {
     return value;
@@ -58,10 +86,16 @@ function trimTrailingPathSeparators(value: string): string {
   return /^[a-zA-Z]:$/.test(trimmed) ? `${trimmed}\\` : trimmed;
 }
 
+/**
+ * @ensures cleanPathsAreKept: implies(value === "/repo" || value === "/repository" || value === "/", result === value)
+ * @ensures implies(value.trim().length > 0, result.length > 0)
+ * @ensures implies(value.trim() === "", result === "")
+ */
 export function normalizeProjectPathForDispatch(value: string): string {
   return trimTrailingPathSeparators(value.trim());
 }
 
+/** @ensures implies(value.trim() === "", result === "") */
 export function normalizeProjectPathForComparison(value: string): string {
   const normalized = normalizeProjectPathForDispatch(value);
   if (isWindowsDrivePath(normalized) || isUncPath(normalized)) {
@@ -79,6 +113,7 @@ export function isSameOrInsideProjectPath(root: string, target: string): boolean
   return targetKey.startsWith(rootKey.endsWith(separator) ? rootKey : `${rootKey}${separator}`);
 }
 
+/** @ensures implies(value === "/", result === "/") */
 export function normalizeFileMetadataPath(value: string): string {
   const trimmed = value.trim();
   return isWindowsDrivePath(trimmed) || isUncPath(trimmed)
@@ -163,17 +198,28 @@ export function newProjectFolderName(name: string): string {
 
 const SLASH_PREFIXED_WINDOWS_DRIVE_PATTERN = /^\/[A-Za-z]:[\\/]/;
 
-/** Browser URL parsers write `C:/foo` as `/C:/foo` for file URLs. */
+/**
+ * Browser URL parsers write `C:/foo` as `/C:/foo` for file URLs.
+ * @ensures onlyTheSlashGoes: result === path || (path.startsWith("/") && result === path.slice(1) && result[1] === ":")
+ * @ensures implies(!path.startsWith("/"), result === path)
+ */
 export function stripSlashPrefixedWindowsDrive(path: string): string {
   return SLASH_PREFIXED_WINDOWS_DRIVE_PATTERN.test(path) ? path.slice(1) : path;
 }
 
+/**
+ * @ensures implies(!path.startsWith("/"), !result)
+ * @ensures networkPathsAreNot: implies(path.startsWith("//") || path.startsWith("/\\"), !result)
+ * @ensures drivesAreNot: implies(path.startsWith("/C:/") || path.startsWith("/C:\\"), !result)
+ * @ensures allOthersAre: implies(path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\") && path.charAt(2) !== ":", result)
+ */
 export function isPosixAbsolutePath(path: string): boolean {
   return (
     path.startsWith("/") && !isNetworkPath(path) && !SLASH_PREFIXED_WINDOWS_DRIVE_PATTERN.test(path)
   );
 }
 
+/** @ensures neverLongerThanThePath: result.length <= path.length */
 export function fileBasename(path: string): string {
   const isPosix = isPosixAbsolutePath(path);
   const trimmed = isPosix ? path.replace(/\/+$/, "") : path.replace(/[/\\]+$/, "");
@@ -226,11 +272,17 @@ export function workspaceRelativeFilePath(
   return relativePath;
 }
 
+/** @ensures posixUncOrDrive: result === (value.startsWith("/") || value.startsWith("\\\\") || (value.length >= 2 && ((value.charCodeAt(0) >= 65 && value.charCodeAt(0) <= 90) || (value.charCodeAt(0) >= 97 && value.charCodeAt(0) <= 122)) && value[1] === ":" && (value.length === 2 || value[2] === "/" || value[2] === "\\"))) */
 export function isAbsolutePath(value: string): boolean {
   return value.startsWith("/") || isWindowsAbsolutePath(value);
 }
 
-/** Both ~/ and ~\ home prefixes are expanded by the destination server. */
+/**
+ * Both ~/ and ~\ home prefixes are expanded by the destination server.
+ * @ensures homePathsCount: implies(value.startsWith("~/") || value.startsWith("~\\"), result)
+ * @ensures implies(value.startsWith("/"), result)
+ * @ensures bareTildeIsNone: implies(value === "~", !result)
+ */
 export function isHostPath(value: string): boolean {
   return isAbsolutePath(value) || value.startsWith("~/") || value.startsWith("~\\");
 }
@@ -244,6 +296,10 @@ const SHELL_ESCAPE = /\\([\s'"\\()[\]{}<>|&;$`!*?#~^=,])/g;
 const DOUBLE_QUOTED_ESCAPE = /\\(["\\$`])/g;
 
 // Folder browsers only navigate `~/` home paths, so a pasted `~\` path is not a replacement.
+/**
+ * @ensures implies(value.startsWith("/") || value.startsWith("~/"), result)
+ * @ensures implies(value.startsWith("~\\"), !result)
+ */
 function isPastedFolderPath(value: string): boolean {
   return isAbsolutePath(value) || value.startsWith("~/");
 }
@@ -284,6 +340,11 @@ export function resolvePastedPath(previous: string, next: string): string {
   );
 }
 
+/**
+ * @ensures absolutePathsAreKept: implies(path.startsWith("/") || path.startsWith("~/"), result === path)
+ * @ensures theRootComesFirst: implies(workspaceRoot === "/repo" && path === "src/a.ts", result === "/repo/src/a.ts")
+ * @ensures theFileNameIsKept: result.length >= path.length
+ */
 export function resolveWorkspaceFilePath(path: string, workspaceRoot: string): string {
   if (isAbsolutePath(path) || path.startsWith("~/") || path.startsWith("~\\")) return path;
   const isWindows = isWindowsAbsolutePath(workspaceRoot);

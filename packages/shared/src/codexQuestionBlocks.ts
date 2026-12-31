@@ -3,6 +3,10 @@ const CLOSER = "\n:::";
 // What may follow the name on the opening line: `{recommend=1}`.
 const OPENER_REST = /^(?:\{[^{}\n]*\})?[ \t\r]*$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/gm;
+/**
+ * @ensures asciiWhitespace: implies(code === 32 || code === 9 || code === 10 || code === 13, result)
+ * @ensures implies(code > 32 || code < 9, !result)
+ */
 const isSpace = (code: number) => code === 32 || (code >= 9 && code <= 13);
 
 function endsInsideCodeFence(markdown: string): boolean {

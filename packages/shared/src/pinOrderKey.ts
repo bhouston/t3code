@@ -10,6 +10,10 @@ export const LEADING_ORDER_TIER = "0";
 function isValidPinOrderKey(key: string): boolean {
   if (key.startsWith(LEADING_ORDER_TIER)) key = key.slice(LEADING_ORDER_TIER.length);
   if (key.length === 0) return false;
+  /**
+   * @invariant 0 <= index && index <= key.length
+   * @decreases key.length - index
+   */
   for (let index = 0; index < key.length; index += 1) {
     if (!PIN_ORDER_DIGITS.includes(key.charAt(index))) return false;
   }
@@ -20,10 +24,18 @@ function isValidPinOrderKey(key: string): boolean {
 
 /** Midpoint of two digit strings interpreted as fractions in (0, 1).
     "" stands for the open bound on either side. Requires a < b. */
+/**
+ * @decreases a.length + b.length
+ * @ensures neverEmpty: result.length > 0
+ */
 function pinOrderMidpoint(a: string, b: string): string {
   if (b !== "" && a >= b) throw new Error("pinOrderMidpoint: bounds out of order");
   if (b !== "") {
     let n = 0;
+    /**
+     * @invariant 0 <= n && n <= b.length
+     * @decreases b.length - n
+     */
     while ((a.charAt(n) || PIN_ORDER_DIGITS[0]) === b.charAt(n)) n += 1;
     if (n > 0) return b.slice(0, n) + pinOrderMidpoint(a.slice(n), b.slice(n));
   }
@@ -40,6 +52,10 @@ function pinOrderMidpoint(a: string, b: string): string {
     the pinned block" / "bottom of the keyed run". Returns null instead of
     throwing when existing keys are corrupt or out of order — callers fall
     back to rewriting the section. */
+/**
+ * @ensures corruptKeysHaveNone: implies(before === "a" || after === "a", result === null)
+ * @ensures neverEmpty: implies(result !== null, result.length > 0)
+ */
 export function pinOrderKeyBetween(before: string | null, after: string | null): string | null {
   const a = before ?? "";
   const b = after ?? "";

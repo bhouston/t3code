@@ -191,6 +191,10 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+alt+4", command: "usage.period.quarter", when: "usagePageOpen && isMac" },
 ];
 
+/**
+ * @ensures implies(token === "space", result === " ") && implies(token === "esc", result === "escape")
+ * @ensures otherTokensAreKept: implies(token !== "space" && token !== "esc", result === token)
+ */
 function normalizeKeyToken(token: string): string {
   if (token === "space") return " ";
   if (token === "esc") return "escape";

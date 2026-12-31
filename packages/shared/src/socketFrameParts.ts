@@ -19,12 +19,21 @@ export const SOCKET_BYTE_WINDOWED_STREAMS: ReadonlySet<string> = new Set([
 // 12 seconds, leaving margin before the client's 15-second liveness timeout.
 export const SOCKET_FRAME_PART_BYTES = 48 * 1024;
 
+/**
+ * @ensures inTheWindow: 1 <= result && result <= 4
+ * @ensures missingIsOne: implies(value === null || value === undefined, result === 1)
+ */
 export function parseSocketAckWindow(value: string | null | undefined): number {
   if (value === null || value === undefined || !/^\d+$/.test(value)) return 1;
   const parsed = Number.parseInt(value, 10);
   return Math.max(1, Math.min(parsed, MAX_SOCKET_ACK_WINDOW));
 }
 
+/**
+ * @requires Number.isSafeInteger(index) && 0 <= index && index < text.length && code === text.charCodeAt(index)
+ * @ensures onlyAtAHighHalf: implies(result, 0xd800 <= code && code <= 0xdbff && index + 1 < text.length)
+ * @ensures aLetterStartsNoPair: implies(code < 0xd800, !result)
+ */
 function isSurrogatePairAt(text: string, index: int, code: int): boolean {
   if (code < 0xd800 || code > 0xdbff || index + 1 >= text.length) return false;
   const next = text.charCodeAt(index + 1);

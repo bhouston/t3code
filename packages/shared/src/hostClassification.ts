@@ -1,8 +1,13 @@
 import type { int } from "@verifyscript/core";
+/** @ensures neverLonger: result.length <= host.toLowerCase().length */
 export const normalizeHostname = (host: string): string => {
   const name = host.toLowerCase().replace(/^\[|\]$/g, "");
   // `/\.+$/` is quadratic on a long run of dots that doesn't end the host.
   let end = name.length;
+  /**
+   * @invariant 0 <= end && end <= name.length
+   * @decreases end
+   */
   while (name.charAt(end - 1) === ".") end -= 1;
   return name.slice(0, end);
 };
@@ -43,6 +48,11 @@ const parseIpv6Address = (host: string): readonly number[] | null => {
   );
 };
 
+/**
+ * @requires address.length === 8 && prefix.length === 8
+ * @requires 0 < prefixLength && prefixLength < 128
+ * @ensures anotherFirstPartIsOutside: implies(prefixLength >= 16 && address[0] !== prefix[0], !result)
+ */
 const ipv6PrefixMatches = (
   address: readonly number[],
   prefix: readonly number[],
@@ -56,6 +66,13 @@ const ipv6PrefixMatches = (
   return (address[fullHextets]! & mask) === (prefix[fullHextets]! & mask);
 };
 
+/**
+ * @requires parts.length === 4
+ * @requires parts.every((part) => Number.isInteger(part) && 0 <= part && part <= 255)
+ * @ensures rfc1918: implies(parts[0] === 10 || (parts[0] === 172 && 16 <= parts[1] && parts[1] <= 31) || (parts[0] === 192 && parts[1] === 168), result)
+ * @ensures loopbackLinkLocalSharedAndBenchmark: implies(parts[0] === 127 || (parts[0] === 169 && parts[1] === 254) || (parts[0] === 100 && 64 <= parts[1] && parts[1] <= 127) || (parts[0] === 198 && (parts[1] === 18 || parts[1] === 19)), result)
+ * @ensures publicAddressesAreNot: implies(parts[0] === 8 || parts[0] === 1 || parts[0] >= 199 || (parts[0] === 172 && parts[1] === 32) || (parts[0] === 100 && parts[1] === 128), !result)
+ */
 const isPrivateIpv4Address = (parts: readonly number[]): boolean =>
   parts[0] === 0 ||
   parts[0] === 10 ||
@@ -66,6 +83,13 @@ const isPrivateIpv4Address = (parts: readonly number[]): boolean =>
   (parts[0] === 169 && parts[1] === 254) ||
   (parts[0] === 198 && parts[1]! >= 18 && parts[1]! <= 19);
 
+/**
+ * @requires parts.length === 4
+ * @requires parts.every((part) => Number.isInteger(part) && 0 <= part && part <= 255)
+ * @ensures multicastAndReserved: implies(parts[0] >= 224, result)
+ * @ensures documentationNetworks: implies((parts[0] === 192 && parts[1] === 0 && parts[2] === 2) || (parts[0] === 198 && parts[1] === 51 && parts[2] === 100) || (parts[0] === 203 && parts[1] === 0 && parts[2] === 113), result)
+ * @ensures publicAddressesAreNot: implies(parts[0] === 8 || parts[0] === 1, !result)
+ */
 const isSpecialPurposeIpv4Address = (parts: readonly number[]): boolean =>
   isPrivateIpv4Address(parts) ||
   parts[0]! >= 224 ||
@@ -185,6 +209,10 @@ export const isPublicFaviconHost = (host: string): boolean => {
   return true;
 };
 
+/**
+ * @ensures implies(host === "0.0.0.0" || host === "::" || host === "[::]", result)
+ * @ensures implies(host === undefined || host === "" || host === "127.0.0.1" || host === "localhost", !result)
+ */
 export const isWildcardHost = (host: string | undefined): boolean =>
   host === "0.0.0.0" || host === "::" || host === "[::]";
 
@@ -199,5 +227,10 @@ export const isMachineLocalUrlHost = (host: string): boolean =>
 export const listensOnLoopback = (host: string | undefined): boolean =>
   host === undefined || host === "" || isWildcardHost(host) || isLocalLoopbackHost(host);
 
+/**
+ * @ensures ipv6GetsBrackets: implies(host.includes(":"), result.startsWith("["))
+ * @ensures namesAreKept: implies(!host.includes(":"), result === host)
+ * @ensures bracketsAreNotDoubled: implies(host.startsWith("["), result === host)
+ */
 export const formatHostForUrl = (host: string): string =>
   host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;

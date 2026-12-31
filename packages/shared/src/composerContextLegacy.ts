@@ -220,6 +220,11 @@ function previewRecord(body: string, index: number): PreviewAnnotationContextRec
   return hasFields || styleChanges.length > 0 || elements.length > 0 ? record : null;
 }
 
+/**
+ * @ensures plainTextIsKept: implies(!value.includes("&"), result === value)
+ * @ensures implies(value === "&lt;&gt;&quot;&amp;", result === "<>\"&")
+ * @ensures escapedOnce: implies(value === "&amp;lt;", result === "&lt;")
+ */
 function unescapeAttribute(value: string): string {
   return value
     .replace(/&lt;/g, "<")

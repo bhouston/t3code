@@ -40,6 +40,7 @@ export function previewPdfAssetUrl(rawUrl: string, httpBaseUrl: string | null): 
   }
 }
 
+/** @ensures result.startsWith("tab_") */
 export function newPreviewTabId(): string {
   nextPreviewTabSequence += 1;
   return `${TAB_ID_PREFIX}${nextPreviewTabSequence.toString(36)}`;
@@ -56,6 +57,7 @@ export const LSOF_LOCAL_HOST_TOKENS: ReadonlySet<string> = new Set([
 
 const LOOPBACK_PREFIX_PATTERN = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?::|\/|$)/i;
 
+/** @ensures result === (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1" || host === "[::1]") */
 export function isLoopbackHost(host: string): boolean {
   if (LOOPBACK_HOSTS.has(host)) return true;
   if (host === "[::1]") return true;
@@ -125,6 +127,7 @@ const BROWSER_SEARCH_URL_TEMPLATES = {
   ecosia: "https://www.ecosia.org/search?q=%s",
 } satisfies Record<Exclude<BrowserSearchEngine, "custom">, string>;
 
+/** @ensures withoutAPlaceTheTemplateIsKept: implies(!template.includes("%s"), result === template) */
 function fillSearchUrlTemplate(template: string, query: string): string {
   return template.replaceAll("%s", encodeURIComponent(query));
 }

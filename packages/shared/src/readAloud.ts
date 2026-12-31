@@ -770,8 +770,21 @@ export interface ReadAloudPosition {
   };
 }
 
+/**
+ * @requires find !== ""
+ * @ensures aCount: result >= 0
+ * @ensures implies(!text.includes(find), result === 0)
+ * @ensures implies(text.includes(find), result >= 1)
+ */
 const occurrences = (text: string, find: string) => {
   let count: int = 0;
+  /**
+   * @invariant count >= 0 && count <= text.length + 1 && implies(at !== -1, count <= at)
+   * @invariant implies(count === 0, at === text.indexOf(find))
+   * @invariant implies(!text.includes(find), at === -1 && count === 0)
+   * @invariant at === -1 || (0 <= at && at <= text.length)
+   * @decreases at === -1 ? 0 : text.length - at + 1
+   */
   for (let at = text.indexOf(find); at !== -1; at = text.indexOf(find, at + find.length)) count++;
   return count;
 };
@@ -1183,7 +1196,13 @@ const READ_ALOUD_LEVEL_GAIN = 8;
 const READ_ALOUD_LEVEL_ATTACK = Math.exp(-READ_ALOUD_LEVEL_INTERVAL_MS / 75);
 const READ_ALOUD_LEVEL_RELEASE = Math.exp(-READ_ALOUD_LEVEL_INTERVAL_MS / 200);
 
-/** The meter's level, from 0 to 1, for audio whose samples (-1 to 1) average `meanSquare`. */
+/**
+ * The meter's level, from 0 to 1, for audio whose samples (-1 to 1) average `meanSquare`.
+ * @requires 0 <= meanSquare
+ * @ensures aLevel: 0 <= result && result <= 1
+ * @ensures silence: implies(meanSquare === 0, result === 0)
+ * @ensures loud: implies(meanSquare >= 1, result === 1)
+ */
 export function readAloudLevel(meanSquare: number) {
   return Math.min(1, Math.sqrt(meanSquare) * READ_ALOUD_LEVEL_GAIN) || 0;
 }

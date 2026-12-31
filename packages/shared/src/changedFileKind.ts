@@ -182,6 +182,12 @@ export function isTestChangedFile(path: string): boolean {
   return kind === "tests" || kind === "mocks";
 }
 
+/**
+ * @ensures onlyCppFiles: implies(name === "a.ts" || name === "unittest" || name === "", !result)
+ * @ensures unitTestNames: implies(name === "foo_unittest.cc" || name === "foo_unittests.cpp", result)
+ * @ensures filesInUnitTestFolders: implies(name === "a.cpp" && lowerCaseDirs.includes("unittests"), result)
+ * @ensures classNamesNeedATestFolder: implies(name === "SVGTests.cpp" && lowerCaseDirs.length === 0, !result)
+ */
 function isCppTest(name: string, lowerCaseDirs: ReadonlyArray<string>): boolean {
   if (!CPP_FILE.test(name)) return false;
   return (

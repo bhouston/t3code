@@ -9,6 +9,10 @@ export interface ParseCliArgsOptions {
   readonly valueFlags?: readonly string[];
 }
 
+/**
+ * @requires args === undefined || args.length <= 4000000000
+ * @ensures implies(args === undefined || args === "", result.length === 0)
+ */
 export function tokenizeCliArgs(args?: string): ReadonlyArray<string> {
   const input: string = args ?? "";
   if (!input) return [];
@@ -18,6 +22,10 @@ export function tokenizeCliArgs(args?: string): ReadonlyArray<string> {
   let quote: "'" | '"' | undefined;
   let quoted = false;
 
+  /**
+   * @invariant 0 <= index && index <= input.length + 1 && current.length <= index && tokens.length <= index
+   * @decreases input.length + 1 - index
+   */
   for (let index = 0; index < input.length; index++) {
     const char = input[index];
     if (char === undefined) continue;

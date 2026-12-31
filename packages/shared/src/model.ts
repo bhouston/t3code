@@ -401,6 +401,10 @@ export function isClaudeUltrathinkPrompt(text: string | null | undefined): boole
   return typeof text === "string" && /\bultrathink\b/i.test(text);
 }
 
+/**
+ * @ensures otherModelsAreKept: implies(!slug.startsWith("openai.gpt-"), result === slug)
+ * @ensures theProviderGoes: implies(slug.startsWith("openai.gpt-"), result.startsWith("gpt-") && slug === "openai." + result)
+ */
 export function codexModelFamily(slug: string): string {
   return slug.startsWith("openai.gpt-") ? slug.slice("openai.".length) : slug;
 }
@@ -441,7 +445,12 @@ export function normalizeModelSlug(
   return typeof aliased === "string" ? aliased : trimmed;
 }
 
-/** Custom model identifiers are provider-owned, so only trim them; never expand aliases. */
+/**
+ * Custom model identifiers are provider-owned, so only trim them; never expand aliases.
+ * @ensures neverEmpty: result !== ""
+ * @ensures blankIsNone: implies(model === null || model === undefined || model.trim() === "", result === null)
+ * @ensures onlyTrimmed: implies(model !== null && model !== undefined && model.trim() !== "", result === model.trim())
+ */
 export function normalizeCustomModelSlug(model: string | null | undefined): string | null {
   if (typeof model !== "string") {
     return null;

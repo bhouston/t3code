@@ -75,6 +75,7 @@ export function sanitizeFeatureBranchName(raw: string): string {
 const AUTO_FEATURE_BRANCH_FALLBACK = "feature/update";
 
 // `base-N` is taken by any ref nested under it, so index those parents once instead of rescanning per suffix.
+/** @ensures implies(refNames.size === 0, result.size === 0) */
 function nestedRefParentsUnder(refNames: ReadonlySet<string>, base: string): Set<string> {
   const parents = new Set<string>();
   for (const refName of refNames) {
@@ -119,6 +120,11 @@ export function resolveAutoFeatureBranchName(
 }
 
 // A remote name can itself contain slashes; the known remote name beats guessing at the first one.
+/**
+ * @ensures theKnownRemoteGoesFirst: implies(remoteName === "my/fork" && branchName === "my/fork/feature/a", result === "feature/a")
+ * @ensures withoutARemoteTheFirstPartGoes: implies(remoteName === undefined && branchName === "origin/feature/a", result === "feature/a")
+ * @ensures aPlainNameIsKept: implies(!branchName.includes("/"), result === branchName)
+ */
 export function deriveLocalBranchNameFromRemoteRef(
   branchName: string,
   remoteName?: string,
@@ -155,6 +161,11 @@ export function isTemporaryWorktreeBranch(refName: string): boolean {
   return TEMP_WORKTREE_BRANCH_PATTERN.test(trimAsciiWhitespace(refName).toLowerCase());
 }
 
+/**
+ * @ensures implies(path === "repo.git" || path === "repo.GIT" || path === "repo", result === "repo")
+ * @ensures path.startsWith(result)
+ * @ensures onlyTheSuffixGoes: result === path || result.length === path.length - 4
+ */
 const stripGitSuffix = (path: string) => path.replace(/\.git$/i, "");
 
 function canonicalPathSegment(segment: string): string {
@@ -313,6 +324,7 @@ function* gitConfigLines(configText: string) {
 
 // Mirrors Git's parse_value: unquoted whitespace is dropped at the edges and written as one
 // space per character between other characters, which includes `""` and escapes.
+/** @ensures implies(raw === "", result === "") */
 function parseGitConfigValue(raw: string): string {
   let out = "";
   let pendingSpaces = 0;
@@ -343,6 +355,7 @@ function parseGitConfigValue(raw: string): string {
 
 // Git trims only ASCII whitespace; String#trim would also drop U+2028/U+2029 from a value.
 // Git trims only ASCII whitespace; String#trim would also drop U+2028/U+2029 from a value.
+/** @ensures value.endsWith(result) */
 function trimGitWhitespaceStart(value: string): string {
   let start = 0;
   while (start < value.length && GIT_WHITESPACE.has(value[start]!)) start += 1;
@@ -351,6 +364,7 @@ function trimGitWhitespaceStart(value: string): string {
 
 const GIT_WHITESPACE = new Set([" ", "\t", "\n", "\r", "\f", "\v"]);
 
+/** @ensures gitsTrueWords: implies(value === "true" || value === "yes" || value === "on", result) */
 function isTrueGitConfigValue(value: string): boolean {
   if (value === "true" || value === "yes" || value === "on") return true;
   const numeric = /^([+-]?)(0x[0-9a-f]+|0[0-7]*|[1-9][0-9]*)([kmg]?)$/.exec(
@@ -422,6 +436,10 @@ export function parseOriginUrlFromGitConfig(configText: string): string | null {
 }
 
 // Lowercasing a query that ends in Σ yields final ς, while the longer ref name keeps σ.
+/**
+ * @ensures sameSigma: implies(value === "Σ" || value === "ς", result === "σ")
+ * @ensures result.length > 0 || value.length === 0
+ */
 function foldRefSearchText(value: string): string {
   return value
     .toLowerCase()

@@ -197,10 +197,18 @@ export type AssistantTextSelector = {
   readonly suffix: string;
 };
 
+/**
+ * @ensures noLineBreaks: !result.includes("\n") && !result.includes("\t")
+ * @ensures implies(text === "", result === "")
+ */
 function normalizeWhitespace(text: string): string {
   return text.replace(/\s+/g, " ");
 }
 
+/**
+ * @requires Number.isSafeInteger(offset) && 0 < offset && offset < text.length
+ * @ensures betweenHighAndLow: result === (text.charCodeAt(offset - 1) >= 0xd800 && text.charCodeAt(offset - 1) <= 0xdbff && text.charCodeAt(offset) >= 0xdc00 && text.charCodeAt(offset) <= 0xdfff)
+ */
 export function splitsSurrogatePair(text: string, offset: number): boolean {
   const before = text.charCodeAt(offset - 1);
   const after = text.charCodeAt(offset);

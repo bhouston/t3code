@@ -34,6 +34,10 @@ const installNames: Partial<Record<Editor["id"], ReadonlyArray<string>>> = {
 };
 
 // Prefix-only matches could select Insiders when resolving stable VS Code.
+/**
+ * @ensures anApp: implies(result, entry.startsWith(name + " ") && entry.endsWith(".app"))
+ * @ensures theSameNameIsNot: implies(entry === name + ".app", !result)
+ */
 const isVersionedBundle = (entry: string, name: string) => {
   if (!entry.startsWith(`${name} `) || !entry.endsWith(".app")) return false;
   return /^\d[\d.]*$/.test(entry.slice(name.length + 1, -".app".length));

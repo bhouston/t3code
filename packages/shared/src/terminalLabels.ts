@@ -1,3 +1,4 @@
+/** @ensures namedTerminalsHaveNone: implies(terminalId === "" || terminalId === "term-" || terminalId === "build" || terminalId === "term-1a", result === undefined) */
 export function terminalNumber(terminalId: string): string | undefined {
   const match = /^term(?:inal)?-(\d+)(?:-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i.exec(
     terminalId,
@@ -5,6 +6,7 @@ export function terminalNumber(terminalId: string): string | undefined {
   return match === null ? undefined : match[1];
 }
 
+/** @ensures otherIdsAreKept: implies(terminalId === "build" || terminalId === "", result === terminalId) */
 export function getTerminalLabel(terminalId: string): string {
   const numericSuffix = terminalNumber(terminalId);
   if (numericSuffix) {

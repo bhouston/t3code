@@ -189,6 +189,10 @@ export interface AgentSystemdScope {
 
 const DEFAULT_SHELL = "/bin/sh";
 
+/**
+ * @ensures isQuoted: result.length >= 2 && result.startsWith("'") && result.endsWith("'")
+ * @ensures plainTextIsOnlyQuoted: implies(!value.includes("'"), result === "'" + value + "'")
+ */
 const quoteShell = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 /** An executable file for launchers that take a path, not a command line, such as Playwright. */

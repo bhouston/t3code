@@ -27,6 +27,13 @@ const REVIEW_COMMENT_SECTION_ID_MAX_CHARS = 255;
 const REVIEW_COMMENT_FENCE_LANGUAGE_MAX_CHARS = 64;
 const DEFAULT_LEGACY_REVIEW_COMMENT_ID = "legacy_review-comment_1" as ComposerContextId;
 
+/**
+ * @requires Number.isSafeInteger(max) && max >= 1
+ * @ensures fits: result.length <= max
+ * @ensures shortTextIsKept: implies(value.length <= max, result === value)
+ * @ensures value.startsWith(result)
+ * @ensures noHalfPair: implies(value.length > max && result.length > 0, result.charCodeAt(result.length - 1) < 0xd800 || result.charCodeAt(result.length - 1) > 0xdbff || result.length === max - 1)
+ */
 function sliceSurrogateSafe(value: string, max: int): string {
   if (value.length <= max) return value;
   let end = Math.max(0, max);
@@ -69,10 +76,20 @@ export function getSelectedReviewCommentLines<Line extends ReviewCommentLine>(
   return target.lines.slice(target.startIndex, target.endIndex + 1);
 }
 
+/**
+ * @ensures theNewNumberWins: implies(line.newLineNumber !== null, Object.is(result, line.newLineNumber))
+ * @ensures deletedLinesUseTheOld: implies(line.newLineNumber === null, Object.is(result, line.oldLineNumber))
+ */
 export function getReviewUnifiedLineNumber(line: ReviewCommentLine): number | null {
   return line.newLineNumber ?? line.oldLineNumber;
 }
 
+/**
+ * @requires !Number.isNaN(anchorIndex) && !Number.isNaN(lineIndex)
+ * @ensures inOrder: result.startIndex <= result.endIndex
+ * @ensures bothLinesAreInside: result.startIndex <= anchorIndex && anchorIndex <= result.endIndex && result.startIndex <= lineIndex && lineIndex <= result.endIndex
+ * @ensures theFileIsKept: result.sectionId === target.sectionId && result.filePath === target.filePath
+ */
 export function buildReviewCommentTarget<Line extends ReviewCommentLine>(
   target: Pick<ReviewCommentTarget<Line>, "sectionId" | "sectionTitle" | "filePath" | "lines">,
   anchorIndex: number,
@@ -88,10 +105,16 @@ export function buildReviewCommentTarget<Line extends ReviewCommentLine>(
   };
 }
 
+/** @ensures theIdNamesAFile: result === sectionId.startsWith("file:") */
 export function isFileReviewSectionId(sectionId: string): boolean {
   return sectionId.startsWith("file:");
 }
 
+/**
+ * @ensures aQuoteHasNoText: implies(comment.sectionId.startsWith("file:") && comment.text === "", result)
+ * @ensures aCommentIsNoQuote: implies(comment.text.trim() !== "", !result)
+ * @ensures onlyInFiles: implies(!comment.sectionId.startsWith("file:"), !result)
+ */
 export function isFileQuoteReviewComment(comment: {
   readonly sectionId: string;
   readonly text: string;
@@ -99,6 +122,10 @@ export function isFileQuoteReviewComment(comment: {
   return isFileReviewSectionId(comment.sectionId) && comment.text.trim().length === 0;
 }
 
+/**
+ * @ensures ownTitlesAreKept: implies(comment.sectionTitle !== "File comment", result === comment.sectionTitle)
+ * @ensures otherTitlesAreKept: implies(comment.sectionId === "", result === comment.sectionTitle)
+ */
 export function resolveReviewCommentSectionTitle(comment: {
   readonly sectionId: string;
   readonly sectionTitle: string;
@@ -343,6 +370,10 @@ const PULL_REQUEST_GENERATED_ID_PREFIXES = [
 
 const PULL_REQUEST_USER_SELECTION_ID_PREFIX = "pull-request-selection";
 
+/**
+ * @ensures thePrefixAndMore: implies(result, id.startsWith(prefix) && id.length > prefix.length)
+ * @ensures theBarePrefixIsNoId: implies(id === prefix, !result)
+ */
 function hasProducerIdPrefix(id: string, prefix: string): boolean {
   return id.startsWith(`${prefix}:`) || id.startsWith(`${prefix}-`);
 }

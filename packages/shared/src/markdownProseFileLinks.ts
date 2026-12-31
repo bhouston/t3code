@@ -9,6 +9,7 @@ import { isWindowsDrivePath } from "./path.ts";
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkKeepWindowsProsePaths);
 
+/** @ensures implies(text === "", result === "") */
 const escaped = (text: string) => text.replace(/[\\[\]&]/g, "\\$&");
 
 /**

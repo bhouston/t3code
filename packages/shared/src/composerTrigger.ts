@@ -14,6 +14,11 @@ export interface ComposerTrigger {
   rangeEnd: number;
 }
 
+/**
+ * @ensures theLastSeparatorIsBeforeTheName: path.lastIndexOf("/") + result.length < path.length && path.lastIndexOf("\\") + result.length < path.length
+ * @ensures aBareNameIsKept: implies(!path.includes("/") && !path.includes("\\"), result === path)
+ * @ensures path.endsWith(result)
+ */
 function composerFileLinkBasename(path: string): string {
   const separatorIndex = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   return separatorIndex >= 0 ? path.slice(separatorIndex + 1) : path;
@@ -65,16 +70,26 @@ export function composerFileLinkPath(encodedDestination: string, decodedPath: st
     : decodedPath;
 }
 
+/** @ensures implies(Number.isNaN(cursor), result === text.length) */
 function clampCursor(text: string, cursor: number): number {
   if (!Number.isFinite(cursor)) return text.length;
   return Math.max(0, Math.min(text.length, Math.floor(cursor)));
 }
 
+/**
+ * @ensures implies(char === " " || char === "\n" || char === "\t", result)
+ * @ensures implies(char === "" || char === "a" || char === "/", !result)
+ */
 function isWhitespace(char: string): boolean {
   return /\s/.test(char);
 }
 
-/** A second slash or backslash makes the whole word a path, even when the caret precedes it. */
+/**
+ * A second slash or backslash makes the whole word a path, even when the caret precedes it.
+ * @pure isWhitespaceChar
+ * @requires Number.isSafeInteger(wordStart) && Number.isSafeInteger(cursor) && 0 <= wordStart && wordStart <= cursor && cursor <= text.length
+ * @ensures aPathNeedsASeparator: implies(!text.includes("/") && !text.includes("\\"), !result)
+ */
 function isPathWord(
   text: string,
   wordStart: int,
@@ -82,6 +97,10 @@ function isPathWord(
   isWhitespaceChar: (char: string) => boolean,
 ): boolean {
   let wordEnd = cursor;
+  /**
+   * @invariant 0 <= wordEnd && wordEnd <= text.length
+   * @decreases text.length - wordEnd
+   */
   while (wordEnd < text.length && !isWhitespaceChar(text.charAt(wordEnd))) {
     wordEnd += 1;
   }
@@ -107,7 +126,11 @@ function isCurrencyAmountQuery(query: string): boolean {
   return CURRENCY_AMOUNT_QUERY.test(query);
 }
 
-/** `@table.tsx:266-271` and `@terminal-1:12` already name lines, so there is no file left to search for. */
+/**
+ * `@table.tsx:266-271` and `@terminal-1:12` already name lines, so there is no file left to search for.
+ * @ensures namesLines: implies(query === "table.tsx:266-271" || query === "terminal-1:12", result)
+ * @ensures implies(query === "table.tsx" || query === "std::3" || query === ":12" || query === "a:1/b", !result)
+ */
 export function isLineReferenceQuery(query: string): boolean {
   return /[^:]:\d+(?:-\d+)?[^\w/\\]*$/.test(query);
 }
@@ -223,7 +246,12 @@ export function detectComposerTrigger(
   return detectComposerPathTrigger(token, tokenStart, cursor);
 }
 
-/** Sending trims the message, so a trigger after only whitespace still starts it. */
+/**
+ * Sending trims the message, so a trigger after only whitespace still starts it.
+ * @requires Number.isSafeInteger(trigger.rangeStart)
+ * @ensures implies(trigger.rangeStart === 0, result)
+ * @ensures onlyWhitespaceBefore: result === (text.slice(0, trigger.rangeStart).trim() === "")
+ */
 export function isTriggerAtPromptStart(
   text: string,
   trigger: Pick<ComposerTrigger, "rangeStart">,
@@ -243,7 +271,12 @@ export function replaceTextRange(
   return { text: nextText, cursor: safeStart + replacement.length };
 }
 
-/** A message that only invokes a slash command, such as `/context all`, not a path like `/src/a.ts`. */
+/**
+ * A message that only invokes a slash command, such as `/context all`, not a path like `/src/a.ts`.
+ * @ensures attachmentsMakeAMessage: implies(message.attachments.length > 0, !result)
+ * @ensures pathsAreNoCommands: implies(message.text === "/src/a.ts" || message.text === "context", !result)
+ * @ensures implies(message.attachments.length === 0 && (message.text === "/context" || message.text === "/context all"), result)
+ */
 export function isSlashCommand(message: {
   readonly text: string;
   readonly attachments: ReadonlyArray<unknown>;
@@ -251,11 +284,19 @@ export function isSlashCommand(message: {
   return message.attachments.length === 0 && /^\/[\w:-]+(?:\s|$)/.test(message.text.trim());
 }
 
-/** `/clear` as the whole message arms a fresh session instead of sending. */
+/**
+ * `/clear` as the whole message arms a fresh session instead of sending.
+ * @ensures implies(text === "/clear" || text === "/CLEAR", result)
+ * @ensures implies(text === "" || text === "/clear all" || text === "clear", !result)
+ */
 export function isClearComposerCommand(text: string): boolean {
   return /^\/clear\s*$/i.test(text.trim());
 }
 
+/**
+ * @ensures implies(text === "/fork" || text === "/FORK", result)
+ * @ensures implies(text.trim() === "", !result)
+ */
 export function isForkComposerCommand(text: string): boolean {
   return text.trim().toLowerCase() === "/fork";
 }

@@ -1,3 +1,8 @@
+/**
+ * @requires Number.isSafeInteger(bytes) && bytes >= 0
+ * @ensures smallSizesAreExact: implies(bytes < 1024, result.endsWith(" B"))
+ * @ensures aUnitIsShown: result.endsWith("B")
+ */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;

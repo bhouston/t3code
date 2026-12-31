@@ -64,6 +64,10 @@ export function withoutRemoteUrlCredentials(url: string): string {
   return `${scheme}${user ? `${user}@` : ""}${address}`;
 }
 
+/**
+ * @ensures implies(url === "git@github.com:owner/repo.git", result)
+ * @ensures drivesAreNotHosts: implies(url === "C:\\repo", !result)
+ */
 export function isScpLikeCloneUrl(url: string): boolean {
   const trimmed = url.trim();
   return !isWindowsDrivePath(trimmed) && SCP_LIKE_URL.test(trimmed);

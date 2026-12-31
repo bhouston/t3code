@@ -55,6 +55,12 @@ export type PromptLinkResult<T, E extends string = string> =
 const HIDDEN_CHARACTERS =
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0D\uFEFF\uFFA0\uFFF0-\uFFFB\u{1BCA0}-\u{1BCA3}\u{1D173}-\u{1D17A}\u{E0000}-\u{E0FFF}]/gu;
 // Numeric emoji ranges because Hermes lacks Unicode property escapes.
+/**
+ * @requires codePoint === undefined || Number.isInteger(codePoint)
+ * @ensures implies(codePoint === undefined, !result)
+ * @ensures variationSelector: implies(codePoint === 65039, result)
+ * @ensures lettersAreNot: implies(codePoint !== undefined && codePoint < 8592, !result)
+ */
 const isEmojiPart = (codePoint: number | undefined) =>
   codePoint !== undefined &&
   ((codePoint >= 0x1f000 && codePoint <= 0x1faff) ||
@@ -87,6 +93,11 @@ const SHORT_FORM_HOST = "github.com";
 const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,37}[A-Za-z0-9-])?$/;
 const NAME = /^[A-Za-z0-9._-]{1,100}$/;
 
+/**
+ * @ensures onGitHub: implies(result !== null, result.startsWith("https://github.com/" + owner + "/"))
+ * @ensures emptyPartsHaveNone: implies(owner === "" || name === "" || name === "." || name === ".." || name === ".git", result === null)
+ * @ensures implies(owner === "pingdotgg" && name === "t3code.git", result === "https://github.com/pingdotgg/t3code")
+ */
 function shortFormRepositoryUrl(owner: string, name: string): string | null {
   const trimmedName = name.replace(/\.git$/i, "");
   return OWNER.test(owner) && NAME.test(trimmedName) && !/^\.+$/.test(trimmedName)
@@ -94,7 +105,11 @@ function shortFormRepositoryUrl(owner: string, name: string): string | null {
     : null;
 }
 
-/** How a link names its repository to the person opening it: the host too, unless GitHub. */
+/**
+ * How a link names its repository to the person opening it: the host too, unless GitHub.
+ * @ensures gitHubNeedsNoHost: implies(repository.host === "github.com", result === repository.path)
+ * @ensures otherHostsAreNamed: implies(repository.host !== "github.com", result === repository.host + "/" + repository.path)
+ */
 export function promptLinkRepositoryName(repository: PromptLinkRepository): string {
   return repository.host === SHORT_FORM_HOST
     ? repository.path

@@ -54,6 +54,11 @@ function isCodexArtifactTemplateGalleryKind(
   return CODEX_ARTIFACT_TEMPLATE_GALLERY_KINDS.some((kind) => kind === value);
 }
 
+/**
+ * @ensures implies(value === "/a" || value === "C:\\a" || value === "c:/a" || value === "\\\\host\\share", result)
+ * @ensures relativeFoldersAreNot: implies(value === "" || value === "a/b" || value === "./a" || value === "C:a", !result)
+ * @ensures bareDoubleSlashIsNot: implies(value === "//", !result)
+ */
 function isAbsoluteSkillDirectory(value: string): boolean {
   return (
     (value.startsWith("/") && !value.startsWith("//")) ||
@@ -110,6 +115,10 @@ function codexArtifactTemplateUsePrompt(template: CodexArtifactTemplate): string
   return USE_PROMPT_BY_KIND[template.artifactKind](`$${template.skillName}`);
 }
 
+/**
+ * @ensures result !== ""
+ * @ensures endsWithTemplate: implies(kind === "document" || kind === "presentation" || kind === "spreadsheet" || kind === "site", result.endsWith(" template"))
+ */
 export function codexArtifactTemplatePresentationLabel(kind: CodexArtifactTemplateKind): string {
   return CODEX_ARTIFACT_TEMPLATE_LABEL_BY_KIND[kind];
 }

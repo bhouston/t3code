@@ -62,6 +62,7 @@ export type MobileThemeVariables = Readonly<Record<MobileThemeVariable, string>>
 type CustomThemes = ReadonlyArray<ThemeDefinition>;
 const NO_CUSTOM_THEMES: CustomThemes = [];
 
+/** @ensures marked: result === "custom:" + theme.id */
 export function customMobileThemeId(theme: { readonly id: string }): CustomMobileThemeId {
   return `custom:${theme.id}`;
 }
@@ -162,6 +163,11 @@ export function readSavedMobileThemes(value: unknown): CustomThemes {
   return themes;
 }
 
+/**
+ * @ensures result === "light" || result === "dark" || result === "system"
+ * @ensures implies(value === "light", result === "light") && implies(value === "dark", result === "dark")
+ * @ensures implies(value === null || value === "", result === "system")
+ */
 export function normalizeMobileThemeMode(value: unknown): MobileThemeMode {
   return value === "light" || value === "dark" || value === "system" ? value : "system";
 }

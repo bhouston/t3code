@@ -141,6 +141,10 @@ function codexDirectiveSyntax(): Extension {
 const CODEX_DIRECTIVE_SYNTAX = codexDirectiveSyntax();
 const CODEX_DIRECTIVE_FROM_MARKDOWN = directiveFromMarkdown();
 
+/**
+ * @requires node.position === undefined || (Number.isSafeInteger(node.position.start.offset) && Number.isSafeInteger(node.position.end.offset))
+ * @ensures aNodeWithoutAPlaceHasNoSource: implies(node.position === undefined, result === "")
+ */
 function sourceForNode(node: MarkdownAstNode, source: string): string {
   const start = node.position?.start.offset;
   const end = node.position?.end.offset;
@@ -259,6 +263,12 @@ function transformCodexDirectives(node: MarkdownAstNode, source: string, insideL
   }
 }
 
+/**
+ * @ensures citations: implies(markdown.includes(":codex-file-citation"), result)
+ * @ensures followUps: implies(markdown.includes(":codex-followup"), result)
+ * @ensures templates: implies(markdown.includes("::artifact-template"), result)
+ * @ensures textWithoutAColon: implies(!markdown.includes(":"), !result)
+ */
 export const hasCodexDirectiveMarker = (markdown: string) =>
   markdown.includes(`:${CODEX_FILE_CITATION_NAME}`) ||
   markdown.includes(`:${CODEX_FOLLOW_UP_NAME}`) ||
@@ -266,6 +276,10 @@ export const hasCodexDirectiveMarker = (markdown: string) =>
 
 // Remark consumes one leading BOM and excludes it from AST offsets, so the
 // transform slices a once-stripped source and matches shift back past the BOM.
+/**
+ * @ensures result === (markdown.startsWith("\uFEFF") ? 1 : 0)
+ * @ensures insideTheText: 0 <= result && result <= markdown.length
+ */
 const bomLength = (markdown: string) => (markdown.startsWith("\uFEFF") ? 1 : 0);
 
 function attachCodexDirectives(this: Processor) {

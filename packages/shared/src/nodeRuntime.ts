@@ -46,6 +46,10 @@ export const resolveSelfInvocation = Effect.fn("nodeRuntime.resolveSelfInvocatio
   } satisfies SelfInvocation;
 });
 
+/**
+ * @ensures packagedBinariesGetTheArguments: implies(invocation.entrypoint === undefined, result.length === args.length)
+ * @ensures scriptsComeFirst: implies(invocation.entrypoint !== undefined, result.length === args.length + 1 && result[0] === invocation.entrypoint)
+ */
 export const selfInvocationArgs = (
   invocation: SelfInvocation,
   args: ReadonlyArray<string>,

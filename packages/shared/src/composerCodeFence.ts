@@ -1,3 +1,4 @@
+/** @ensures inlineCodeIsNoFence: implies(result !== null && result.fence.startsWith("`"), !result.language.includes("`")) */
 export function parseOpeningFence(line: string): { fence: string; language: string } | null {
   // Unlike `.`, `[^\n]` accepts the stored \r in CRLF lines.
   const match = /^(`{3,}|~{3,})([^\n]*)$/.exec(line);
@@ -9,6 +10,10 @@ export function parseOpeningFence(line: string): { fence: string; language: stri
   return { fence, language };
 }
 
+/**
+ * @ensures onlyFenceLinesClose: implies(line === "" || line === "``" || line === "text", !result)
+ * @ensures anInfoStringNeverCloses: implies(line === "```ts", !result)
+ */
 export function isClosingFence(line: string, fence: string): boolean {
   const match = /^(`{3,}|~{3,})[ \t]*\r?$/.exec(line);
   if (!match) return false;
@@ -17,6 +22,7 @@ export function isClosingFence(line: string, fence: string): boolean {
   return run.charAt(0) === fence.charAt(0) && run.length >= fence.length;
 }
 
+/** @ensures anOpenFenceStaysOrCloses: implies(fence !== undefined && fence !== "", result === undefined || result === fence) */
 export function nextCodeFence(line: string, fence: string | undefined): string | undefined {
   if (!fence) {
     const opening = parseOpeningFence(line);

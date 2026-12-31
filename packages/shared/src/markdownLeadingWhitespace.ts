@@ -41,7 +41,13 @@ const LINE_ENDING = /\r\n|\r|\n/g;
 const MAY_KEEP_WHITESPACE = /(?:^|[\r\n])[ \t]|>(?:\t|[ \t]{2})/;
 const LIST_MARKER = /[-*+]|\d{1,9}[.)]/y;
 const INLINE_CONTAINERS = new Set(["emphasis", "strong", "delete", "link", "linkReference"]);
+/**
+ * @ensures movesOn: column < result && result <= column + 4
+ * @requires Number.isSafeInteger(column) && 0 <= column && column <= 1000000000
+ * @ensures theFirstStopIsFour: implies(column <= 3, result === 4)
+ */
 const nextTabStop = (column: int) => (Math.floor(column / 4) + 1) * 4;
+/** @ensures result === (character === " " || character === "\t") */
 const isBlank = (character: string | undefined) => character === " " || character === "\t";
 
 function columnAt(source: Source, line: number, offset: number): number {

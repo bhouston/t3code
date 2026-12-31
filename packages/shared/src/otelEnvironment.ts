@@ -38,6 +38,10 @@ export interface OtelEnvironment {
   readonly logs: OtelSignal;
 }
 
+/**
+ * @ensures implies(value === undefined || value === "" || value === "  ", result === undefined)
+ * @ensures neverBlank: implies(result !== undefined, result !== "" && result === result.trim())
+ */
 const blankAsUnset = (value: string | undefined): string | undefined => {
   const trimmed = value?.trim();
   return trimmed === undefined || trimmed === "" ? undefined : trimmed;

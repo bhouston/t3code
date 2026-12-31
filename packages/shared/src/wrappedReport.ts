@@ -38,7 +38,11 @@ export const WRAPPED_VENDOR_NAMES: Readonly<Record<string, string>> = Object.fre
   muse: "Muse Code",
 });
 
-/** The retired Grok driver lists no models, so everything it ran goes by its vendor's name. */
+/**
+ * The retired Grok driver lists no models, so everything it ran goes by its vendor's name.
+ * @ensures onlyGrok: implies(driver !== "grok", result === undefined)
+ * @ensures implies(driver === "grok", result === "Grok Build")
+ */
 export const retiredVendorName = (driver: string | null) =>
   driver === "grok" ? WRAPPED_VENDOR_NAMES[driver] : undefined;
 
@@ -443,6 +447,7 @@ function busiestMoment(spans: ReadonlyArray<Span>): WrappedReport["peak"] {
   };
 }
 
+/** @ensures onlyShortRuns: forall(0, result.length, (i) => !(result[i].endedAt - result[i].startedAt > 10800000)) */
 const workingRuns = (turns: ReadonlyArray<Turn>) =>
   turns.filter(
     ({ startedAt, endedAt }) => endedAt - startedAt <= LONGEST_WORKING_RUN_HOURS * HOUR_MS,

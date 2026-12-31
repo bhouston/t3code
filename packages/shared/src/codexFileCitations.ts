@@ -9,12 +9,20 @@ export interface CodexFileCitationLink {
 
 export type CodexFileCitationAttributes = Readonly<Record<string, string | null | undefined>>;
 
+/**
+ * @ensures implies(result !== undefined, Number.isSafeInteger(result) && result >= 1)
+ * @ensures missingHasNone: implies(value === null || value === undefined || value === "" || value === "  ", result === undefined)
+ */
 function positiveInteger(value: string | null | undefined): number | undefined {
   if (value === null || value === undefined || value.trim().length === 0) return undefined;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+/**
+ * @ensures neverEmpty: result.length > 0
+ * @ensures implies(path === "", result === "File")
+ */
 function citationLabel(path: string): string {
   const normalized = path.replaceAll("\\", "/").replace(/\/+$/, "");
   return normalized.slice(normalized.lastIndexOf("/") + 1) || normalized || "File";
@@ -78,6 +86,10 @@ export function resolveCodexFileCitationLink(
   };
 }
 
+/**
+ * @ensures staysOnOneLine: !result.includes("\n") && !result.includes("\r")
+ * @ensures plainTextIsKept: implies(value === "a.ts", result === value)
+ */
 function markdownLabel(value: string): string {
   return value
     .replace(/[\\[\]*_`~<&|$^]/g, "\\$&")

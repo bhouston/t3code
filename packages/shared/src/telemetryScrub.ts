@@ -2,6 +2,7 @@ const FEEDBACK_TEXT_MAX_CHARS = 300;
 
 const REDACTED = "[redacted]";
 
+/** @ensures plainTextIsKept: implies(value === "" || value === "abc 12", result === value) */
 const escapeRegExp = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const TOKEN_PREFIX =

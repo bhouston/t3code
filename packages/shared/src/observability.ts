@@ -131,6 +131,10 @@ export interface OtlpTraceRecord extends BaseTraceRecord {
 
 export type TraceRecord = EffectTraceRecord | OtlpTraceRecord;
 
+/**
+ * @ensures implies(value === "" || value === "1a" || value === "a b", !result)
+ * @ensures implies(value === "HttpError" || value === "a.b/c:d-e_f", result)
+ */
 function isStructuralTag(value: unknown): value is string {
   return (
     typeof value === "string" &&
@@ -340,6 +344,11 @@ const TRACE_ATTRIBUTE_TRUNCATED_LENGTH = 200;
 const TRACE_ATTRIBUTE_TRUNCATION_SUFFIX = "…[truncated]";
 const ALWAYS_TRUNCATED_TRACE_ATTRIBUTES: ReadonlySet<string> = new Set(["db.query.text"]);
 
+/**
+ * @requires Number.isSafeInteger(length) && 1 <= length && length <= value.length
+ * @ensures bounded: result.length <= length + "…".length + 32
+ * @ensures noHalfPairs: implies(value.charCodeAt(length - 1) >= 0xd800 && value.charCodeAt(length - 1) <= 0xdbff, result.startsWith(value.slice(0, length - 1)))
+ */
 function truncateTraceString(value: string, length: int): string {
   const last = value.charCodeAt(length - 1);
   const end = length - (last >= 0xd800 && last <= 0xdbff ? 1 : 0);
@@ -900,6 +909,10 @@ function decodeValue(input: OtlpResource.AnyValue | null | undefined): unknown {
   return null;
 }
 
+/**
+ * @ensures implies(input === 2, result === "server") && implies(input === 3, result === "client")
+ * @ensures unknownKindsAreInternal: implies(input < 0 || input > 5, result === "internal")
+ */
 function normalizeSpanKind(input: number): OtlpTraceRecord["kind"] {
   return SPAN_KIND_MAP[input] || "internal";
 }

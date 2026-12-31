@@ -44,7 +44,11 @@ export interface WrappedMachineSource {
   readonly hasUnreadAgents: boolean;
 }
 
-/** What T3 Code ran as the history shows it, or all of it for a provider whose sessions have no known id. */
+/**
+ * What T3 Code ran as the history shows it, or all of it for a provider whose sessions have no known id.
+ * @ensures nothingKnownCostsNothing: implies(spend === undefined, result === 0)
+ * @ensures theCostOfTheAppWins: implies(spend !== undefined && spend.t3Usd > 0, spend !== undefined && Object.is(result, spend.t3Usd))
+ */
 const knownUsd = (spend: { readonly usd: number; readonly t3Usd: number } | undefined) =>
   spend === undefined ? 0 : spend.t3Usd > 0 ? spend.t3Usd : spend.usd;
 

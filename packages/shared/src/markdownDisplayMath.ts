@@ -29,6 +29,7 @@ function underlineFinder(text: string) {
   };
 }
 
+/** @ensures sameLength: result.length === text.length */
 const spaces = (text: string) => " ".repeat(text.length);
 
 /** A formula's TeX at the same length, with no lone operator left on a line of its own. */
@@ -131,9 +132,14 @@ export function mayContainMath(text: string): boolean {
  * A `$` formula needs a closing `$` (or the second `$` of `$$`) after another `$` on its line and
  * not right after a space (micromark reads a tab as virtual spaces, which still close). So `$skill`
  * chips and prices skip the parser.
+ * @ensures twoDollarsAreNeeded: implies(!text.includes("$"), !result)
  */
 function mayContainDollarMath(text: string): boolean {
   let previous = text.indexOf("$");
+  /**
+   * @invariant previous === -1 || (0 <= previous && previous < text.length)
+   * @decreases previous === -1 ? 0 : text.length - previous
+   */
   while (previous !== -1) {
     const next = text.indexOf("$", previous + 1);
     if (next === -1) break;

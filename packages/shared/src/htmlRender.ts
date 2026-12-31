@@ -127,6 +127,12 @@ export function htmlRenderFrameHeight(reference: HtmlRenderReference, width: num
   return clampHtmlRenderHeight(Math.min(cap, measuredHeight(heights, width)));
 }
 
+/**
+ * @requires !Number.isNaN(contentHeight)
+ * @ensures atLeastTheMinimum: result >= 80
+ * @ensures wholePixels: implies(Number.isFinite(contentHeight), Number.isInteger(result))
+ * @ensures theContentFits: implies(contentHeight <= 2000, result >= contentHeight)
+ */
 export const clampHtmlRenderFitHeight = (contentHeight: number) =>
   Math.min(HTML_RENDER_MAX_FIT_HEIGHT, Math.max(HTML_RENDER_MIN_HEIGHT, Math.ceil(contentHeight)));
 
@@ -158,6 +164,11 @@ export function htmlRenderFileName(title: string) {
   return `${name || "Page"}.html`;
 }
 
+/**
+ * @requires !Number.isNaN(height)
+ * @ensures 80 <= result && result <= 2000
+ * @ensures wholePixelsInRangeAreKept: implies(Number.isInteger(height) && 80 <= height && height <= 2000, result === height)
+ */
 export function clampHtmlRenderHeight(height: number): number {
   return Math.min(HTML_RENDER_MAX_HEIGHT, Math.max(HTML_RENDER_MIN_HEIGHT, Math.round(height)));
 }

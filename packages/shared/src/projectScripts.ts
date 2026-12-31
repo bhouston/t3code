@@ -30,6 +30,10 @@ interface ProjectScriptRuntimeEnvInput {
   extraEnv?: Record<string, string>;
 }
 
+/**
+ * @ensures theWorktreeWins: implies(input.worktreePath !== undefined && input.worktreePath !== null, result === input.worktreePath)
+ * @ensures elseTheProject: implies(input.worktreePath === undefined || input.worktreePath === null, result === input.project.cwd)
+ */
 export function projectScriptCwd(input: {
   project: {
     cwd: string;
@@ -67,6 +71,9 @@ export function settleProjectScript(scripts: readonly ProjectScript[]): ProjectS
  * zsh with HIST_IGNORE_SPACE, and fish. Only the first line is prefixed, so later
  * entries from multiline input may still enter history. PowerShell/PSReadLine history is not suppressed.
  * Lines end in CR, the byte Enter sends: PSReadLine does not run a line on a typed LF.
+ * @ensures theLastLineRuns: result.endsWith("\r")
+ * @ensures staysOutOfTheHistory: result.startsWith(" ")
+ * @ensures noLineFeedIsTyped: !result.includes("\n")
  */
 export function projectScriptTerminalInput(command: string): string {
   return ` ${command.replace(/\r?\n/g, "\r")}\r`;

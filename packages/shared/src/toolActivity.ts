@@ -44,6 +44,10 @@ export function commandDescription(input: unknown) {
   return typeof description === "string" && description.trim() ? { description } : {};
 }
 
+/**
+ * @ensures neverBlank: implies(result !== undefined, result.length > 0 && result === result.trim())
+ * @ensures implies(value === "" || value === "  ", result === undefined)
+ */
 function asTrimmedString(value: unknown): string | undefined {
   if (typeof value !== "string") {
     return undefined;
@@ -86,6 +90,7 @@ export function claudeSkillInvocation(
   return name === undefined ? undefined : { name, args: asTrimmedString(record?.args) };
 }
 
+/** @ensures result === (toolName === "js" || toolName === "cua_repl.js" || toolName === "node_repl.js") */
 export function isJavaScriptReplTool(toolName: string | null | undefined): boolean {
   return toolName === "js" || toolName === "cua_repl.js" || toolName === "node_repl.js";
 }
@@ -187,6 +192,10 @@ function stripTrailingExitCode(value: string | undefined): string | undefined {
   return output.length > 0 ? output : undefined;
 }
 
+/**
+ * @ensures implies(title === undefined || title === "" || title === "Run", result === undefined)
+ * @ensures neverEmpty: result !== ""
+ */
 function extractCommandFromTitle(title: string | undefined): string | undefined {
   if (!title) {
     return undefined;
@@ -485,6 +494,11 @@ export function formatSearchToolLabel(
   return undefined;
 }
 
+/**
+ * @requires Number.isSafeInteger(extraCount)
+ * @ensures oneFileHasNoCount: implies(extraCount <= 0 && path === "a.ts", result === "Read a.ts")
+ * @ensures aBlankPathHasNoName: implies(extraCount <= 0 && path === "", result === "Read file")
+ */
 export function formatReadToolLabel(path: string, extraCount = 0): string {
   const trimmed = path.trim();
   const suffix = extraCount > 0 ? ` +${extraCount} more` : "";

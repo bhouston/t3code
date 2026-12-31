@@ -87,6 +87,10 @@ export function markdownMathRanges(source: string, tree?: Root) {
   return ranges;
 }
 
+/**
+ * @ensures otherClassesHaveNone: implies(className === undefined || !className.includes("language-math"), result === null)
+ * @ensures implies(className === "language-math math-display", result === "display") && implies(className === "language-math math-inline", result === "inline")
+ */
 export function mathKind(className: string | undefined): "inline" | "display" | null {
   if (!className?.includes("language-math")) return null;
   if (className.includes("math-display")) return "display";

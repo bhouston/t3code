@@ -44,6 +44,10 @@ export function normalizeSearchQuery(
     : trimmed.toLowerCase();
 }
 
+/**
+ * @requires 0 <= index && index < value.length
+ * @ensures onlyAtAHighHalf: implies(result, unit >= 0xd800 && unit <= 0xdbff && index + 1 < value.length)
+ */
 function isSurrogatePairAt(value: string, index: int, unit: number): boolean {
   return (
     unit >= 0xd800 &&
@@ -53,7 +57,15 @@ function isSurrogatePairAt(value: string, index: int, unit: number): boolean {
   );
 }
 
+/**
+ * @requires start >= 0
+ * @ensures implies(result !== -1, start <= result && result < value.length && value.charCodeAt(result) === target)
+ */
 function findLoneSurrogateIndex(value: string, start: int, target: number): int {
+  /**
+   * @invariant start <= index
+   * @decreases value.length - index
+   */
   for (let index = start; index < value.length; index += 1) {
     const unit = value.charCodeAt(index);
     if (isSurrogatePairAt(value, index, unit)) index += 1;
@@ -113,12 +125,25 @@ export function scoreSubsequenceMatch(
   return null;
 }
 
+/**
+ * @ensures 0 <= result && result <= 64
+ * @ensures noPenaltyForTheSameLength: implies(value.length <= query.length, result === 0)
+ * @ensures limited: 0 <= result && result <= 64
+ * @ensures shorterValuesHaveNone: implies(value.length <= query.length, result === 0)
+ * @ensures longerValuesCostMore: implies(value.length > query.length, result > 0)
+ */
 function lengthPenalty(value: string, query: string): number {
   return Math.min(64, Math.max(0, value.length - query.length));
 }
 
 const DEFAULT_BOUNDARY_MARKERS = Object.freeze([" ", "-", "_", "/"] as const);
 
+/**
+ * @ensures aMatchInTheText: implies(result !== null, 0 <= result && result < value.length)
+ * @requires query.length > 0
+ * @requires firstMatchIndex === -1 || (0 <= firstMatchIndex && firstMatchIndex < value.length)
+ * @ensures implies(boundaryMarkers.length === 0, result === null)
+ */
 function findBoundaryMatchIndex(
   value: string,
   query: string,
@@ -127,6 +152,10 @@ function findBoundaryMatchIndex(
 ): number | null {
   if (boundaryMarkers.length === 0) return null;
 
+  /**
+   * @invariant matchIndex === -1 || (0 <= matchIndex && matchIndex < value.length)
+   * @decreases matchIndex === -1 ? 0 : value.length - matchIndex
+   */
   for (
     let matchIndex = firstMatchIndex;
     matchIndex !== -1;

@@ -85,11 +85,22 @@ export function splitFilePathPosition(path: string, hash = ""): FilePathPosition
   };
 }
 
+/**
+ * @requires (position.line === undefined || Number.isSafeInteger(position.line)) && (position.column === undefined || Number.isSafeInteger(position.column))
+ * @ensures implies(position.line === undefined, result === position.path)
+ * @ensures result.startsWith(position.path)
+ * @ensures lineThenColumn: implies(position.path === "a.ts" && position.line === 3 && position.column === 7, result === "a.ts:3:7")
+ */
 export function formatFilePathPosition(position: FilePathPosition): string {
   if (!position.line) return position.path;
   return `${position.path}:${position.line}${position.column ? `:${position.column}` : ""}`;
 }
 
+/**
+ * @ensures windowsUsesOneSeparator: implies(separator === "\\" && next === "a/b", result.endsWith("\\a\\b"))
+ * @ensures noDoubledSeparator: implies(separator === "/" && base === "/home/u/" && next === "/x", result === "/home/u/x")
+ * @ensures theSeparatorIsThere: result.includes(separator)
+ */
 export function joinPath(base: string, next: string, separator: "/" | "\\"): string {
   if (separator === "\\") {
     const cleanBase = base.replace(/[\\/]+$/, "");
@@ -128,6 +139,7 @@ function inferHomeFromCwd(cwd: string): string | undefined {
 /**
  * `~/rest` under the host's `homeDirectory`, or else under the home folder `cwd` sits in, which
  * only a home one level below `/home` or `/Users` names. Undefined when neither gives a home.
+ * @ensures noHomeNoPath: implies((homeDirectory === undefined || homeDirectory === "") && cwd === "/srv", result === undefined)
  */
 export function expandHomePath(
   path: string,
@@ -208,10 +220,16 @@ export function resolveMarkdownLinkPath(path: string, baseDir: string): string {
   return isNetworkPath(resolved) === isNetworkPath(baseDir) ? resolved : joined;
 }
 
+/**
+ * @ensures sameLength: result.length === path.length
+ * @ensures posixPathsKeepBackslashes: implies(path === "/a\\b", result === path)
+ * @ensures implies(path === "a\\b", result === "a/b")
+ */
 function fileLinkPathKey(path: string): string {
   return isPosixAbsolutePath(path) ? path : path.replaceAll("\\", "/");
 }
 
+/** @ensures noEmptySegments: result.every((segment) => segment.length > 0) */
 function pathParentSegments(pathKey: string): string[] {
   const segments = pathKey.split("/").filter((segment) => segment.length > 0);
   return segments.slice(0, -1);

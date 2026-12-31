@@ -44,6 +44,7 @@ export function readConnectAuthorizeRequest(url: URL): ConnectAuthorizeRequest |
   return { state, challenge, loopbackPort };
 }
 
+/** @ensures aPort: implies(result !== null, 1 <= result && result <= 65535) */
 function parseLoopbackPort(value: string): number | null {
   if (!/^\d{1,5}$/.test(value)) {
     return null;
@@ -52,7 +53,11 @@ function parseLoopbackPort(value: string): number | null {
   return port >= 1 && port <= 65535 ? port : null;
 }
 
-/** Must match the loopback redirect URI registered on the Clerk CLI OAuth app. */
+/**
+ * Must match the loopback redirect URI registered on the Clerk CLI OAuth app.
+ * @requires Number.isSafeInteger(port)
+ * @ensures theRegisteredAddress: result.startsWith("http://127.0.0.1:") && result.endsWith("/callback")
+ */
 export function connectLoopbackRedirectUri(port: number): string {
   return `http://127.0.0.1:${port}${CONNECT_LOOPBACK_CALLBACK_PATH}`;
 }

@@ -46,10 +46,22 @@ const hasReference = (node: RootContent): boolean =>
   node.type === "footnoteReference" ||
   ("children" in node && (node.children as RootContent[]).some(hasReference));
 
-/** How many of the ascending numbers are below `value`. */
+/**
+ * How many of the ascending numbers are below `value`.
+ * @requires sorted.length <= 1073741823
+ * @requires sorted.every((x, i) => sorted.every((y, j) => implies(i < j, x <= y)))
+ * @ensures allBeforeAreBelow: sorted.every((x, i) => implies(i < result, x < value))
+ * @ensures allFromThereAreNot: sorted.every((x, i) => implies(i >= result, !(x < value)))
+ */
 function countBelow(sorted: readonly number[], value: number): number {
   let low = 0;
   let high = sorted.length;
+  /**
+   * @invariant 0 <= low && low <= high && high <= sorted.length
+   * @invariant sorted.every((x, i) => implies(i < low, x < value))
+   * @invariant sorted.every((x, i) => implies(i >= high, !(x < value)))
+   * @decreases high - low
+   */
   while (low < high) {
     const middle = (low + high) >> 1;
     if (sorted[middle]! < value) low = middle + 1;

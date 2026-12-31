@@ -43,6 +43,7 @@ const COMMIT_ID = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
 
 // GitHub pull request tabs and their GitLab merge request equivalents. Forgejo and Gitea spell the
 // path `/pulls/`; Bitbucket spells it `/pull-requests/` and its code tab `diff`.
+/** @ensures implies(pathname === "", result === null) */
 function pullRequestPathTab(pathname: string, artifactsTab: boolean): PullRequestAnchor | null {
   const tab = /\/(?:pulls?|pull-requests|-\/merge_requests)\/\d+\/([a-z]+)(?:\/(.*))?$/i.exec(
     pathname,
@@ -74,8 +75,13 @@ function azureDevOpsQueryTab({ pathname, searchParams }: URL): PullRequestAnchor
   return searchParams.get("_a")?.toLowerCase() === "files" ? { kind: "code" } : null;
 }
 
+/** @ensures result === (Number.isSafeInteger(line) && line >= 1) */
 const isLine = (line: number) => Number.isSafeInteger(line) && line >= 1;
 
+/**
+ * @ensures onlyRealLines: (result === null) === !(Number.isSafeInteger(start) && start >= 1)
+ * @ensures oneLine: implies(result !== null, result.start === start && result.end === start && result.side === side && result.endSide === side)
+ */
 function gitLabLine(
   start: number,
   side: "left" | "right",
@@ -115,7 +121,11 @@ function gitLabDiffAnchor(anchor: string, file: string | null): PullRequestAncho
   return { kind: "diff", digest: digest.toLowerCase(), range };
 }
 
-/** The range to select, once the diff shows whether a GitLab line code's old line was removed. */
+/**
+ * The range to select, once the diff shows whether a GitLab line code's old line was removed.
+ * @ensures otherRangesAreKept: implies(range.oldLine === undefined, Object.is(result.start, range.start) && Object.is(result.end, range.end) && result.side === range.side && result.endSide === range.endSide)
+ * @pure isRemovedLine
+ */
 export function resolvePullRequestAnchorRange(
   range: PullRequestAnchorRange,
   isRemovedLine: (oldLine: number) => boolean,

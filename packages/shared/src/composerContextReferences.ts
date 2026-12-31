@@ -316,17 +316,31 @@ export function collectComposerContextReferences(
 export const ATTACHMENT_ONLY_BOOTSTRAP_PROMPT =
   "[User attached one or more files without additional text. Respond using the conversation context and the attached files.]";
 
-/** Claude's ultrathink effort sends the prompt as `Ultrathink:\n<prompt>`. */
+/**
+ * Claude's ultrathink effort sends the prompt as `Ultrathink:\n<prompt>`.
+ * @ensures implies(text === "[User attached one or more files without additional text. Respond using the conversation context and the attached files.]", result)
+ * @ensures implies(text === "Ultrathink:\n[User attached one or more files without additional text. Respond using the conversation context and the attached files.]", result)
+ * @ensures implies(text === "" || text === "Ultrathink:" || text === "hello " || text === "Ultrathink: go", !result)
+ */
 export function isAttachmentOnlyBootstrapPrompt(text: string): boolean {
   return text.replace(/^Ultrathink:\s*/i, "") === ATTACHMENT_ONLY_BOOTSTRAP_PROMPT;
 }
 
+/**
+ * @ensures otherTextIsKept: implies(text === "" || text === "hello " || text === "Ultrathink: go", result === text)
+ * @ensures implies(text === "Ultrathink:\n[User attached one or more files without additional text. Respond using the conversation context and the attached files.]", result === "Ultrathink:")
+ * @ensures neverLonger: result.length <= text.length
+ */
 export function stripAttachmentOnlyBootstrapPrompt(text: string): string {
   return isAttachmentOnlyBootstrapPrompt(text)
     ? text.slice(0, -ATTACHMENT_ONLY_BOOTSTRAP_PROMPT.length).trimEnd()
     : text;
 }
 
+/**
+ * @ensures withoutFilesTheTextIsKept: implies(!hasAttachments, result === text)
+ * @ensures neverBlankWithFiles: implies(hasAttachments, result.trim() !== "")
+ */
 export function restoreAttachmentOnlyBootstrapPrompt(
   text: string,
   hasAttachments: boolean,
@@ -401,6 +415,7 @@ function escapeComposerContextPayloadText(text: string): string {
   );
 }
 
+/** @ensures plainTextIsKept: implies(!value.includes("&") && !value.includes("\"") && !value.includes("<") && !value.includes(">"), result === value) */
 function escapeAttribute(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -409,6 +424,7 @@ function escapeAttribute(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
+/** @ensures implies(!text.includes("\n"), result === "  " + text) */
 function indent(text: string): string {
   return text
     .split("\n")
@@ -416,6 +432,13 @@ function indent(text: string): string {
     .join("\n");
 }
 
+/**
+ * @requires source.lineNumber === null || Number.isSafeInteger(source.lineNumber)
+ * @requires source.columnNumber === null || Number.isSafeInteger(source.columnNumber)
+ * @ensures needsAFile: (result === null) === (source.fileName === null || source.fileName === "")
+ * @ensures columnNeedsALine: implies(source.fileName !== null && source.fileName !== "" && source.lineNumber === null, result === source.fileName)
+ * @ensures implies(source.fileName !== null && result !== null, result.startsWith(source.fileName))
+ */
 function formatSourceLocation(source: {
   fileName: string | null;
   lineNumber: number | null;

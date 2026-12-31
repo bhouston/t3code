@@ -231,6 +231,11 @@ export const isFilePreviewDecodeError = Schema.is(FilePreviewDecodeError);
 
 export const FILE_TEXT_SAMPLE_BYTES = 512;
 
+/**
+ * @ensures whitespaceIsText: implies(byte === 9 || byte === 10 || byte === 12 || byte === 13, !result)
+ * @ensures implies(byte === 0 || byte === 27 || byte === 127, result)
+ * @ensures printableIsText: implies(byte >= 32 && byte !== 127, !result)
+ */
 function isControlByte(byte: number) {
   return (byte < 32 && byte !== 9 && byte !== 10 && byte !== 12 && byte !== 13) || byte === 127;
 }
@@ -306,6 +311,10 @@ const FONT_MIME_TYPE_BY_EXTENSION = new Map([
   [".woff2", "font/woff2"],
 ]);
 
+/**
+ * @ensures implies(path === "a.ttf" || path === "a.OTF" || path === "a.woff" || path === "a.woff2", result)
+ * @ensures implies(result, path.length >= 4)
+ */
 export function isWorkspaceFontPreviewPath(path: string): boolean {
   return /\.(ttf|otf|woff2?)$/i.test(path);
 }
@@ -328,6 +337,10 @@ export function hostPreviewMimeTypeFromExtension(extension: string): string | nu
   );
 }
 
+/**
+ * @ensures implies(extensions.length === 0, !result)
+ * @ensures theFirstExtensionMatches: implies(extensions.length > 0 && path.toLowerCase().endsWith(extensions[0]), result)
+ */
 function hasPreviewExtension(path: string, extensions: ReadonlyArray<string>): boolean {
   const literalPath = path.toLowerCase();
   return extensions.some((extension) => literalPath.endsWith(extension));

@@ -13,6 +13,10 @@ export function formatDatabaseMigrationProgress(progress: DatabaseMigrationProgr
   return `${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${progress.current} of ${progress.total}${suffix})`;
 }
 
+/**
+ * @ensures nothingLogged: implies(!output.includes("Running database migrations") && !output.includes("Upgrading database"), !result)
+ * @ensures progressMarksARunningUpgrade: implies(output.includes("Upgrading database") && !output.includes("Migrations ran successfully"), result)
+ */
 export function isRunningDatabaseMigrations(output: string): boolean {
   return (
     Math.max(

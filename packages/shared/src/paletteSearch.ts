@@ -47,43 +47,90 @@ interface SearchField {
 
 const ALL_MASK_BITS = 0x7fffffff;
 
+/**
+ * @requires Number.isSafeInteger(code)
+ * @ensures result === ((97 <= code && code <= 122) || (48 <= code && code <= 57))
+ */
 function isAsciiAlnumCode(code: number): boolean {
   return (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
 }
 
+/**
+ * @requires Number.isSafeInteger(code)
+ * @ensures result === ((97 <= code && code <= 122) || (65 <= code && code <= 90) || (48 <= code && code <= 57))
+ */
 function isAsciiAlnumAnyCase(code: number): boolean {
   return (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || (code >= 48 && code <= 57);
 }
 
 // 31-bit Smi mask: bits 0..25 for a-z, bits 26..30 for digit pairs 0-1..8-9.
+/**
+ * @requires Number.isSafeInteger(code) && 0 <= code && code <= 65535
+ * @ensures a31BitMask: 0 <= result && result <= 1073741824
+ * @ensures onlyLettersAndDigits: (result === 0) === !((97 <= code && code <= 122) || (48 <= code && code <= 57))
+ * @ensures implies(code === 97, result === 1) && implies(code === 122, result === 33554432) && implies(code === 57, result === 1073741824)
+ * @ensures digitsShareABitInPairs: implies(code === 48 || code === 49, result === 67108864)
+ */
 function alnumBit(code: number): number {
   if (code >= 97 && code <= 122) return 1 << (code - 97);
   if (code >= 48 && code <= 57) return 1 << (26 + ((code - 48) >> 1));
   return 0;
 }
 
+/**
+ * @requires Number.isSafeInteger(code0) && 0 <= code0 && code0 <= 65535
+ * @requires Number.isSafeInteger(code1) && 0 <= code1 && code1 <= 65535
+ * @ensures a31BitMask: 0 <= result && result <= 1073741824
+ * @ensures onlyPairsOfLettersAndDigits: implies(code0 === 32 || code1 === 32, result === 0)
+ */
 function bigramBit(code0: int, code1: int): number {
   if (!isAsciiAlnumCode(code0) || !isAsciiAlnumCode(code1)) return 0;
   return 1 << ((code0 * 29 + code1) % 31);
 }
 
+/**
+ * @ensures a31BitMask: 0 <= result && result <= 2147483647
+ * @ensures implies(text === "", result === 0)
+ */
 function textAlnumMask(text: string): number {
   let mask = 0;
+  /**
+   * @invariant 0 <= index && index <= text.length
+   * @invariant 0 <= mask && mask <= 2147483647
+   * @invariant implies(index === 0, mask === 0)
+   * @decreases text.length - index
+   */
   for (let index = 0; index < text.length; index++) {
     mask |= alnumBit(text.charCodeAt(index));
   }
   return mask;
 }
 
+/**
+ * @ensures a31BitMask: 0 <= result && result <= 2147483647
+ * @ensures oneCharacterHasNoPair: implies(text.length < 2, result === 0)
+ */
 function textBigramMask(text: string): number {
   let mask = 0;
+  /**
+   * @invariant 0 <= index && index <= text.length
+   * @invariant 0 <= mask && mask <= 2147483647
+   * @invariant implies(index === 0, mask === 0) && implies(text.length < 2, index === 0)
+   * @decreases text.length - index
+   */
   for (let index = 0; index + 1 < text.length; index++) {
     mask |= bigramBit(text.charCodeAt(index), text.charCodeAt(index + 1));
   }
   return mask;
 }
 
+/** @ensures result === forall(0, source.length, (i) => source.charCodeAt(i) < 128) */
 function isAsciiString(source: string): boolean {
+  /**
+   * @invariant 0 <= index && index <= source.length
+   * @invariant forall(0, index, (i) => source.charCodeAt(i) < 128)
+   * @decreases source.length - index
+   */
   for (let index = 0; index < source.length; index++) {
     if (source.charCodeAt(index) >= 128) return false;
   }
@@ -350,15 +397,31 @@ const WHITESPACE = /\s/;
 
 // Without the quotes and spaces around a query, so its words never start or end with a
 // quote: 'fix sidebar'. A loop: a pattern for mixed runs backtracks on a long run of quotes.
+/**
+ * @ensures neverLonger: result.length <= query.length
+ * @ensures implies(query === "" , result === "")
+ */
 function unwrapQuery(query: string): string {
   let start = 0;
   let end = query.length;
+  /**
+   * @invariant 0 <= start && start <= end && end === query.length
+   * @decreases end - start
+   */
   while (start < end && QUOTE_OR_SPACE.test(query.charAt(start))) start++;
+  /**
+   * @invariant 0 <= start && start <= end && end <= query.length
+   * @decreases end - start
+   */
   while (end > start && QUOTE_OR_SPACE.test(query.charAt(end - 1))) end--;
   return query.slice(start, end);
 }
 
-/** Double quotes around the whole query ask for its words together, as typed: "fix sidebar". */
+/**
+ * Double quotes around the whole query ask for its words together, as typed: "fix sidebar".
+ * @ensures implies(query.trim().length <= 2, !result)
+ * @ensures implies(query === "\"fix sidebar\"", result) && implies(query === "fix sidebar" || query === "\"fix", !result)
+ */
 function isExactQuery(query: string): boolean {
   const trimmed = query.trim();
   return trimmed.length > 2 && DOUBLE_QUOTE.test(trimmed[0]!) && DOUBLE_QUOTE.test(trimmed.at(-1)!);
@@ -385,7 +448,10 @@ export function foldSearchQuery(query: string): string {
   return words.length > 0 && isExactQuery(query) ? `"${words}"` : words;
 }
 
-/** The words of a folded exact query, or null when the query is not exact. */
+/**
+ * The words of a folded exact query, or null when the query is not exact.
+ * @ensures onlyQuotedQueries: (result !== null) === (normalizedQuery.length > 2 && normalizedQuery.startsWith("\"") && normalizedQuery.endsWith("\""))
+ */
 function exactPhrase(normalizedQuery: string): string | null {
   return normalizedQuery.length > 2 &&
     normalizedQuery.startsWith('"') &&
@@ -411,6 +477,12 @@ function wordEnd(field: SearchField, index: number): number {
   return end;
 }
 
+/**
+ * @requires left.length <= 1073741824 && right.length <= 1073741824
+ * @requires Number.isSafeInteger(leftStart) && 0 <= leftStart && Number.isSafeInteger(length) && 0 <= length && leftStart <= left.length && length <= left.length && leftStart + length <= left.length
+ * @requires Number.isSafeInteger(rightStart) && 0 <= rightStart && rightStart <= right.length && length <= right.length && rightStart + length <= right.length
+ * @ensures result === forall(0, length, (i) => left.charCodeAt(leftStart + i) === right.charCodeAt(rightStart + i))
+ */
 function equalSlice(
   left: string,
   leftStart: int,
@@ -418,6 +490,11 @@ function equalSlice(
   rightStart: int,
   length: int,
 ): boolean {
+  /**
+   * @invariant 0 <= offset && offset <= length
+   * @invariant forall(0, offset, (i) => left.charCodeAt(leftStart + i) === right.charCodeAt(rightStart + i))
+   * @decreases length - offset
+   */
   for (let offset = 0; offset < length; offset++) {
     if (left.charCodeAt(leftStart + offset) !== right.charCodeAt(rightStart + offset)) return false;
   }
@@ -425,6 +502,11 @@ function equalSlice(
 }
 
 // One substitution, insertion, deletion, or swap of neighbours; with `swapOnly`, only a swap.
+/**
+ * @requires left.length <= 1073741824 && right.length <= 1073741824 && Number.isSafeInteger(rightStart) && 0 <= rightStart && Number.isSafeInteger(rightLength) && 0 <= rightLength && rightStart <= right.length && rightLength <= right.length && rightStart + rightLength <= right.length
+ * @ensures lengthsAreClose: implies(result, left.length - rightLength <= 1 && rightLength - left.length <= 1)
+ * @ensures aSwapKeepsTheLength: implies(result && swapOnly, left.length === rightLength)
+ */
 function withinOneEditSlice(
   left: string,
   right: string,
@@ -437,6 +519,10 @@ function withinOneEditSlice(
   if (swapOnly ? diff !== 0 : diff < -1 || diff > 1) return false;
   const minLength = leftLength < rightLength ? leftLength : rightLength;
   let index = 0;
+  /**
+   * @invariant 0 <= index && index <= minLength
+   * @decreases minLength - index
+   */
   while (index < minLength && left.charCodeAt(index) === right.charCodeAt(rightStart + index)) {
     index++;
   }
@@ -1477,11 +1563,19 @@ const MESSAGE_NEAR_BONUS = 0.1;
 // About what a result row shows.
 const MESSAGE_NEAR_SPAN = 60;
 
-/** Holds the query's words, not just part of one. Older servers send no quality; theirs count as words. */
+/**
+ * Holds the query's words, not just part of one. Older servers send no quality; theirs count as words.
+ * @ensures olderServersCountAsWords: implies(quality === undefined, result)
+ * @ensures implies(quality !== undefined, result === (quality >= 0.8))
+ */
 export function isMessageWordMatch(quality: number | undefined): boolean {
   return (quality ?? 1) >= MESSAGE_PREFIX;
 }
 
+/**
+ * @ensures implies(quality === undefined, !result)
+ * @ensures implies(quality !== undefined, result === (quality >= 1.25))
+ */
 export function isMessagePhraseMatch(quality: number | undefined): boolean {
   return (quality ?? 0) >= 1 + MESSAGE_PHRASE_BONUS;
 }
@@ -1493,8 +1587,16 @@ const MESSAGE_PREFIX = 0.8;
 
 // The last position at or before `from` that is not a combining accent, keeping
 // index 0 for leading marks as `foldSearchField` does so "Cafe\u0301Tools" splits like "CaféTools".
+/**
+ * @requires Number.isSafeInteger(from) && 0 <= from && from <= text.length
+ * @ensures neverForward: 0 <= result && result <= from
+ */
 function skipAccentsBack(text: string, from: int): number {
   let position = from;
+  /**
+   * @invariant 0 <= position && position <= from
+   * @decreases position
+   */
   while (position > 0 && COMBINING_ACCENT.test(text.charAt(position))) position--;
   return position;
 }
@@ -1976,6 +2078,7 @@ export function pickedQuery(query: string): string {
   return value;
 }
 
+/** @ensures theFutureDoesNotDecay: implies(ageMs <= 0, result === 1) */
 function decay(ageMs: number): number {
   return 2 ** (-Math.max(0, ageMs) / SEARCH_RECENCY_HALF_LIFE_MS);
 }
@@ -2506,6 +2609,10 @@ function prepareThreadQuery(normalizedQuery: string): PreparedThreadQuery {
   return lastThreadQuery;
 }
 
+/**
+ * @ensures aMissingLetterOfAPhraseRulesItOut: implies(queryInfo.phrase !== null && (prepared.charMask & queryInfo.phraseCharMask) !== queryInfo.phraseCharMask, !result)
+ * @ensures aMissingLetterOfAWordRulesItOut: implies(queryInfo.phrase === null && !typos && (prepared.charMask & queryInfo.requiredCharMask) !== queryInfo.requiredCharMask, !result)
+ */
 function threadMaskMayMatch(
   prepared: PreparedThreadFields,
   queryInfo: PreparedQueryTokens,
@@ -2674,6 +2781,8 @@ export function threadRecentUse(thread: Pick<ThreadSearchSubject, "activityAt" |
  * How strongly a thread's messages match among matches of one quality: a
  * thread that keeps using the word outweighs a recent passing mention, as
  * hits count for more than recency or use (21 hits about 5.5, one hit 2).
+ * @requires hits >= 0 && Number.isFinite(hits)
+ * @ensures atLeastOne: result >= 1
  */
 function messageMatchWeight(hits: number): number {
   return 1 + Math.log2(1 + hits);
@@ -2737,16 +2846,25 @@ export const PALETTE_MESSAGE_LIMIT = 10;
 /** Next to matching threads, other groups show only their best few rows. */
 export const PALETTE_SECONDARY_LIMIT = 3;
 
+/** @ensures result === (quality >= 1.5) */
 function isWholeNameMatch(quality: number): boolean {
   return quality >= WHOLE_NAME;
 }
 
-/** The name holds the whole query together, so it outranks a message that does. */
+/**
+ * The name holds the whole query together, so it outranks a message that does.
+ * @ensures result === (quality >= 1.25)
+ */
 export function isNamePhraseMatch(quality: number): boolean {
   return quality >= WHOLE_WORD + NAME_PHRASE_BONUS;
 }
 
 // Whole words and prefixes share a class so "Compact" does not lift settings over "Compaction".
+/**
+ * @ensures fourClasses: result === 0 || result === 1 || result === 2 || result === 3
+ * @ensures wholeWordsAndPrefixesShareAClass: implies(0.7 <= quality && quality < 1.5, result === 2)
+ * @ensures implies(quality >= 1.5, result === 3) && implies(quality < 0.4, result === 0)
+ */
 function matchClass(quality: number): number {
   return isWholeNameMatch(quality) ? 3 : quality >= 0.7 ? 2 : quality >= 0.4 ? 1 : 0;
 }
@@ -2771,6 +2889,11 @@ type SearchGroupMatch = {
 
 // Linked threads lead; picks reorder word matches without passing whole-name matches.
 // Use reorders equal match classes without crossing classes or lifting prefixes over whole words.
+/**
+ * @requires !Number.isNaN(left.score) && !Number.isNaN(right.score) && !Number.isNaN(left.quality) && !Number.isNaN(right.quality)
+ * @ensures linkedThreadsLead: implies(left.linked === true && right.linked !== true, result < 0)
+ * @ensures linkedThreadsLead2: implies(right.linked === true && left.linked !== true, result > 0)
+ */
 function compareSearchGroupMatches(left: SearchGroupMatch, right: SearchGroupMatch): number {
   let delta = (right.linked ? 1 : 0) - (left.linked ? 1 : 0);
   if (delta) return delta;

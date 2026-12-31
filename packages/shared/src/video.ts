@@ -15,9 +15,18 @@ const VIDEO_MIME_TYPE_BY_EXTENSION = new Map([
 export const VIDEO_FILE_EXTENSIONS = Object.freeze([...VIDEO_MIME_TYPE_BY_EXTENSION.keys()]);
 
 // ASX playlists are XML text; Windows labels them video/x-ms-asf, video/x-ms-wvx, video/x-ms-wmx or audio/x-ms-wax.
+/**
+ * @ensures implies(name === "a.asx" || name === "a.WAX" || name === "a.wvx" || name === "a.wmx", result)
+ * @ensures implies(name === "a.wmv" || name === "asx" || name === "", !result)
+ */
 export const isAsxPlaylistName = (name: string) => /\.(?:asx|wax|wvx|wmx)$/i.test(name);
 
 // Windows labels go.mod as MPEG video and Linux labels it as tracker audio.
+/**
+ * @ensures onlyTheLabelsOfGoMod: implies(mime !== "video/mpeg" && mime !== "audio/x-mod", !result)
+ * @ensures implies(mime === "video/mpeg" && (name === "go.mod" || name === "src/go.mod" || name === "src\\go.mod"), result)
+ * @ensures otherModFilesAreAudio: implies(name === "song.mod" || name === "cargo.mod", !result)
+ */
 export const isGoModuleFile = (name: string, mime: string) =>
   (mime === "video/mpeg" || mime === "audio/x-mod") && /(?:^|[\\/])go\.mod$/i.test(name);
 

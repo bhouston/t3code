@@ -88,6 +88,10 @@ export function readMcpAppPermissions(value: unknown): McpAppPermissions | undef
   return Object.keys(permissions).length === 0 ? undefined : permissions;
 }
 
+/**
+ * @ensures aShortName: implies(result !== undefined, result.trim() !== "" && result.length <= 256)
+ * @ensures implies(value === "" || value === "  ", result === undefined)
+ */
 const boundedName = (value: unknown) =>
   typeof value === "string" && value.trim() !== "" && value.length <= MAX_NAME_LENGTH
     ? value
@@ -124,6 +128,7 @@ export function readMcpAppReference(value: unknown): McpAppReference | undefined
   };
 }
 
+/** @ensures result === (left.attachmentId === right.attachmentId && left.server === right.server && left.tool === right.tool && left.resourceUri === right.resourceUri) */
 export function mcpAppReferencesEqual(left: McpAppReference, right: McpAppReference): boolean {
   return (
     left.attachmentId === right.attachmentId &&
@@ -145,15 +150,25 @@ export function mcpAppToolResourceUri(meta: unknown): string | undefined {
     : undefined;
 }
 
+/**
+ * @ensures replacedOneByOne: result.length === name.length
+ * @ensures noSeparators: !result.includes(" ") && !result.includes(".") && !result.includes("/") && !result.includes(":")
+ */
 export const claudeMcpToolNamePart = (name: string) => name.replace(/[^a-zA-Z0-9_-]/g, "_");
 
-/** Claude Code's `mcp__<server>__` prefix; it also collapses and trims `_` in `claude.ai ` connector names. */
+/**
+ * Claude Code's `mcp__<server>__` prefix; it also collapses and trims `_` in `claude.ai ` connector names.
+ * @ensures delimited: result.startsWith("mcp__") && result.endsWith("__")
+ */
 export function claudeMcpToolPrefix(server: string): string {
   const part = claudeMcpToolNamePart(server);
   return `mcp__${server.startsWith("claude.ai ") ? part.replace(/_+/g, "_").replace(/^_|_$/g, "") : part}__`;
 }
 
-/** Claude Code names MCP tools `mcp__<server>__<tool>`, replacing characters outside `[a-zA-Z0-9_-]`. */
+/**
+ * Claude Code names MCP tools `mcp__<server>__<tool>`, replacing characters outside `[a-zA-Z0-9_-]`.
+ * @ensures delimited: result.startsWith("mcp__")
+ */
 export function claudeMcpToolName(server: string, tool: string): string {
   return `${claudeMcpToolPrefix(server)}${claudeMcpToolNamePart(tool)}`;
 }
@@ -187,6 +202,10 @@ export function mcpAppContentSecurityPolicy(csp: McpAppCsp | undefined): string 
   ].join("; ");
 }
 
+/**
+ * @ensures noDelimiters: !result.includes("\"") && !result.includes("<")
+ * @ensures plainTextIsKept: implies(!value.includes("&") && !value.includes("\"") && !value.includes("<"), result === value)
+ */
 const escapeAttribute = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -202,7 +221,11 @@ export function injectMcpAppCsp(html: string, csp: McpAppCsp | undefined): strin
     : `<!doctype html>${meta}${html}`;
 }
 
-/** Opaque origins require authenticating bridge messages by parent window. */
+/**
+ * Opaque origins require authenticating bridge messages by parent window.
+ * @ensures theScriptIsAdded: result.includes("<script>") && result.length > html.length
+ * @ensures aDoctypeIsAdded: implies(html === "", result.startsWith("<!doctype html><script>"))
+ */
 export function injectMcpAppThemeBootstrap(html: string): string {
   const script = `<script>
 (() => {
@@ -310,11 +333,21 @@ export function mcpAppAllowAttribute(permissions: McpAppPermissions | undefined)
   return features.join("; ");
 }
 
+/**
+ * @ensures inRange: 80 <= result && result <= 2000 && Number.isInteger(result)
+ * @ensures implies(!Number.isFinite(height), result === 320)
+ * @ensures wholeHeightsAreKept: implies(Number.isInteger(height) && 80 <= height && height <= 2000, result === height)
+ */
 export function clampMcpAppHeight(height: number): number {
   if (!Number.isFinite(height)) return MCP_APP_DEFAULT_HEIGHT;
   return Math.round(Math.min(MCP_APP_MAX_HEIGHT, Math.max(MCP_APP_MIN_HEIGHT, height)));
 }
 
+/**
+ * @ensures anHtmlFile: result.endsWith(".html")
+ * @ensures hasAName: result.length > 5
+ * @ensures atMost80: result.length <= 85
+ */
 export function mcpAppFileName(reference: McpAppReference): string {
   const name = reference.tool.replace(/[^\w.-]+/g, "-").slice(0, 80) || "app";
   return `${name}.html`;

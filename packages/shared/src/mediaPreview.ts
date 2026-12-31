@@ -73,6 +73,10 @@ const AUDIO_MIME_TYPE_BY_EXTENSION = new Map([
   [".weba", "audio/webm"],
 ]);
 
+/**
+ * @ensures implies(extension === ".mp3" || extension === ".MP3", result === "audio/mpeg")
+ * @ensures aDotIsNeeded: implies(!extension.startsWith("."), result === null)
+ */
 export function audioMimeTypeFromExtension(extension: string): string | null {
   if (!/^\.[a-z0-9-]+$/i.test(extension)) return null;
   return AUDIO_MIME_TYPE_BY_EXTENSION.get(extension.toLowerCase()) ?? null;

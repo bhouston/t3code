@@ -41,6 +41,7 @@ export function planUsageWindows(
 const SCOPED_WINDOW_PREFIX = "seven_day_";
 const scopeToken = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
 
+/** @ensures result.startsWith("seven_day_") */
 export function claudeScopedWindowId(displayName: string): string {
   return `${SCOPED_WINDOW_PREFIX}${scopeToken(displayName)}`;
 }
@@ -837,7 +838,10 @@ function poolMember(account: LimitAccount, reported: ServerProviderUsageWindow, 
   };
 }
 
-/** Neumaier compensated summation. */
+/**
+ * Neumaier compensated summation.
+ * @ensures implies(values.length === 0, result === 0)
+ */
 function compensatedSum(values: readonly number[]): number {
   let sum = 0;
   let correction = 0;
@@ -1014,6 +1018,11 @@ export function remainingPercent(window: ServerProviderUsageWindow): number {
   return Math.round(100 - Math.max(0, Math.min(100, window.usedPercent)));
 }
 
+/**
+ * @requires 0 <= remaining && remaining <= 100
+ * @ensures implies(!showUsed, result === remaining)
+ * @ensures staysAPercentage: 0 <= result && result <= 100
+ */
 export function usageLimitDisplayPercent(remaining: number, showUsed: boolean): number {
   return showUsed ? 100 - remaining : remaining;
 }
@@ -1048,6 +1057,11 @@ export function paceOf(window: ServerProviderUsageWindow, now: number): LimitPac
   return elapsed === null ? null : paceOfShares(window.usedPercent, elapsed);
 }
 
+/**
+ * @requires Number.isFinite(usedPercent) && 0 <= elapsed && elapsed <= 1
+ * @ensures withinFivePointsIsOn: implies(usedPercent === elapsed * 100, result === "on")
+ * @ensures implies(usedPercent < -5, result === "under")
+ */
 function paceOfShares(usedPercent: number, elapsed: number): LimitPace {
   const gap = usedPercent - elapsed * 100;
   if (gap > 5) return "ahead";
@@ -1086,6 +1100,7 @@ export const USAGE_LIMITS_COMMAND = {
   description: "Show this provider's usage limits",
 } satisfies ServerProviderSlashCommand;
 
+/** @ensures implies(prompt === "", !result) */
 export function isUsageLimitsCommand(prompt: string): boolean {
   return prompt.trim().toLowerCase() === "/usage-limits";
 }

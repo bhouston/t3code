@@ -562,10 +562,15 @@ function appendBits(val: int, len: int, bb: Array<bit>): void {
   for (let i = len - 1; i >= 0; i--) bb.push((val >>> i) & 1);
 }
 
+/**
+ * @requires Number.isSafeInteger(x) && Number.isSafeInteger(i) && 0 <= i && i <= 31
+ * @ensures theLowestBit: implies(i === 0, result === (x % 2 !== 0))
+ */
 function getBit(x: int, i: int): boolean {
   return ((x >>> i) & 1) != 0;
 }
 
+/** @ensures itReturnsOnlyIfTheConditionHolds: cond */
 function assert(cond: boolean): void {
   if (!cond) throw new Error("Assertion error");
 }

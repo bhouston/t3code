@@ -83,8 +83,17 @@ function replaceBlocks(
   return result + css.slice(cursor);
 }
 
+/**
+ * @requires Number.isSafeInteger(from) && 0 <= from && from <= css.length
+ * @ensures implies(result !== -1, from <= result && result < css.length && css.charAt(result) === "}")
+ * @ensures implies(!css.includes("}"), result === -1)
+ */
 function matchingBrace(css: string, from: int) {
   let depth = 1;
+  /**
+   * @invariant from <= index && 1 <= depth && depth <= 1 + index - from
+   * @decreases css.length - index
+   */
   for (let index = from; index < css.length; index++) {
     if (css[index] === "{") depth++;
     else if (css[index] === "}") {

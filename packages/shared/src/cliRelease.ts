@@ -28,7 +28,11 @@ export function cliArchivePlatformKey(
   return CLI_ARCHIVE_PLATFORM_KEYS.find((candidate) => candidate === key);
 }
 
-/** Use System32 bsdtar on Windows; Git-for-Windows GNU tar cannot open zip archives. */
+/**
+ * Use System32 bsdtar on Windows; Git-for-Windows GNU tar cannot open zip archives.
+ * @ensures onlyWindowsNeedsBsdtar: implies(platform !== "win32", result === "tar")
+ * @ensures implies(platform === "win32", result.endsWith("\\System32\\tar.exe"))
+ */
 export function cliArchiveTarCommand(
   platform: NodeJS.Platform,
   env: Readonly<Record<string, string | undefined>>,
@@ -38,6 +42,10 @@ export function cliArchiveTarCommand(
   return `${systemRoot}\\System32\\tar.exe`;
 }
 
+/**
+ * @ensures windowsGetsZip: implies(platformKey === "win32-x64" || platformKey === "win32-arm64", result === "t3-" + version + "-" + platformKey + ".zip")
+ * @ensures othersGetTarGz: implies(platformKey === "linux-x64" || platformKey === "linux-arm64" || platformKey === "darwin-arm64", result === "t3-" + version + "-" + platformKey + ".tar.gz")
+ */
 export function cliArchiveFileName(version: string, platformKey: CliArchivePlatformKey): string {
   return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
@@ -85,13 +93,20 @@ export const CLI_RELEASE_CHANNELS: ReadonlyArray<CliReleaseChannel> = [
   "preview",
 ];
 
+/**
+ * @ensures plainVersionsAreStable: implies(!version.includes("-"), result === "stable")
+ * @ensures channelsNeedAPrerelease: implies(result !== "stable", version.includes("-"))
+ */
 export function cliReleaseChannelOf(version: string): CliReleaseChannel {
   const channelMatch = /^[^-+]+-(nightly|preview)\.\d{8}\.\d+$/.exec(version);
   const channel = channelMatch === null ? undefined : channelMatch[1];
   return channel === "nightly" || channel === "preview" ? channel : "stable";
 }
 
-/** A version for a short line: "0.1.19 nightly" rather than its date and build number. */
+/**
+ * A version for a short line: "0.1.19 nightly" rather than its date and build number.
+ * @ensures stableVersionsAreKept: implies(!version.includes("-"), result === version)
+ */
 export function shortReleaseVersion(version: string): string {
   const channel = cliReleaseChannelOf(version);
   return channel === "stable" ? version : `${version.slice(0, version.indexOf("-"))} ${channel}`;
@@ -99,17 +114,24 @@ export function shortReleaseVersion(version: string): string {
 
 /** Whether updating between these versions crosses Stable and Nightly. Preview builds cross nothing.
  * Hosts refuse a crossing outside a track switch, which checks the database first. */
+/**
+ * @ensures aVersionCrossesNothingToStable: implies(!fromVersion.includes("-") && !toVersion.includes("-"), !result)
+ */
 export function crossesReleaseTrack(fromVersion: string, toVersion: string): boolean {
   const from = cliReleaseChannelOf(fromVersion);
   const to = cliReleaseChannelOf(toVersion);
   return from !== to && from !== "preview" && to !== "preview";
 }
 
-/** The desktop update track a build belongs to. Preview builds have no feed and read as Stable. */
+/**
+ * The desktop update track a build belongs to. Preview builds have no feed and read as Stable.
+ * @ensures plainVersionsAreStable: implies(!version.includes("-"), result === "latest")
+ */
 export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
   return cliReleaseChannelOf(version) === "nightly" ? "nightly" : "latest";
 }
 
+/** @ensures implies(channel === "latest", result === "https://t3.codes/download") && implies(channel === "nightly", result === "https://t3.codes/download?channel=nightly") */
 export function desktopDownloadPage(channel: "latest" | "nightly"): string {
   return channel === "nightly"
     ? "https://t3.codes/download?channel=nightly"
@@ -119,6 +141,8 @@ export function desktopDownloadPage(channel: "latest" | "nightly"): string {
 /**
  * The update feed file a desktop app on this platform reads, which an update mirror publishes at
  * its root beside the release's CLI archives.
+ * @ensures result.startsWith(channel) && result.endsWith(".yml")
+ * @ensures electronUpdaterNames: implies(platform === "darwin", result === channel + "-mac.yml") && implies(platform === "win32", result === channel + ".yml") && implies(platform === "linux" && arch === "x64", result === channel + "-linux.yml") && implies(platform === "linux" && arch === "arm64", result === channel + "-linux-arm64.yml")
  */
 export function updateFeedFileName(
   channel: "latest" | "nightly",
@@ -144,12 +168,20 @@ export function acceptsTrackSwitchRelease(
   );
 }
 
-/** Page until the channel matches; nightlies can push preview/stable releases past the first page. */
+/**
+ * Page until the channel matches; nightlies can push preview/stable releases past the first page.
+ * @requires Number.isSafeInteger(page) && Number.isSafeInteger(pageSize)
+ * @ensures implies(page === 2 && pageSize === 100, result === "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=100&page=2")
+ */
 export function cliReleaseIndexPageUrl(page: number, pageSize = 100): string {
   return `https://api.github.com/repos/${CLI_RELEASE_REPOSITORY}/releases?per_page=${pageSize}&page=${page}`;
 }
 
-/** Draft assets are not publicly downloadable; include them only when authenticated. */
+/**
+ * Draft assets are not publicly downloadable; include them only when authenticated.
+ * @ensures draftsAreSkipped: implies(releases.length === 1 && releases[0].draft === true && options === undefined, result === undefined)
+ * @ensures implies(releases.length === 0, result === undefined)
+ */
 export function newestCliReleaseVersion(
   releases: ReadonlyArray<{
     readonly tag_name: string;

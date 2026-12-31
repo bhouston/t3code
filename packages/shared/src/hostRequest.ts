@@ -24,7 +24,12 @@ export function hostKeyThumbprint(publicKeyPem: string): string | null {
   return Result.isSuccess(der) ? Base64Url.encode(hash(der.success)) : null;
 }
 
-/** Masks an address for host-side output, e.g. `t***@example.com`. */
+/**
+ * Masks an address for host-side output, e.g. `t***@example.com`.
+ * @ensures hidesTheRest: implies(address === "theo@example.com", result === "t***@example.com")
+ * @ensures withoutANameNothingIsShown: implies(!address.includes("@") || address === "@example.com", result === "***")
+ * @ensures result.includes("***")
+ */
 export function maskHostRequestAddress(address: string): string {
   const at = address.lastIndexOf("@");
   if (at <= 0) return "***";

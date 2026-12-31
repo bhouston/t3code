@@ -121,6 +121,7 @@ const BLOCK_GUARD = `${CODE_BOUNDARY}${CODE_BOUNDARY}`;
 // Deeper indentation is indented code or a continuation line, where a backslash would show.
 const BLOCK_START =
   /\u0000[\s\S]*?\u0000|^( {0,3})(?![ \t])(?:((?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$|~{3,})|\d{1,9}(?=[.)](?:[ \t]|$))|(?=#{1,6}(?:[ \t]|$)|>|[-+*](?:[ \t]|$)|=+[ \t]*$|(?:-[ \t]*){2,}$|(?:\|[ \t]*)?:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*(?:\|[ \t]*)?$))/gm;
+/** @ensures implies(indent === undefined, result === match) */
 const escapeBlockStart = (match: string, indent?: string, rule?: string) => {
   if (indent === undefined) return match;
   return rule ? `${indent}${rule.replace(/[*_~]/g, "\\$&")}` : `${match}\\`;
@@ -129,6 +130,10 @@ const escapeBlockStarts = (text: string) => text.replace(BLOCK_START, escapeBloc
 const protectVerbatim = (text: string) =>
   text ? CODE_BOUNDARY + text.replace(/(?<!\n)\n*$/, `${CODE_BOUNDARY}$&`) : "";
 
+/**
+ * @ensures endsTheParagraph: result.endsWith("\n\n")
+ * @ensures theCodeIsKept: result.includes(code)
+ */
 function verbatimBlock(code: string): string {
   return `${CODE_BOUNDARY}${code}${CODE_BOUNDARY}\n\n`;
 }
@@ -217,7 +222,11 @@ function serializeListItem(
   ].join("\n");
 }
 
-/** A list number as browsers read it: one that does not fit 32 bits is ignored. */
+/**
+ * A list number as browsers read it: one that does not fit 32 bits is ignored.
+ * @ensures wholeNumbersOnly: implies(result !== null, Number.isInteger(result))
+ * @ensures fits32Bits: implies(result !== null, -2147483648 <= result && result <= 2147483647)
+ */
 function listNumber(attribute: string | null): number | null {
   const number = Number.parseInt(attribute ?? "", 10);
   return (number | 0) === number ? number : null;
@@ -546,6 +555,9 @@ function serializeAnchor(
 /**
  * GFM splits a table row at every unescaped pipe, but its math-aware parsing
  * keeps a formula's pipes in the cell, so formula source is copied unescaped.
+ * @ensures onlyInTables: implies(!inTableCell, result === text)
+ * @ensures implies(!text.includes("|"), result === text)
+ * @ensures implies(inTableCell && text === "a|b", result === "a\\|b")
  */
 function escapeTablePipes(text: string, inTableCell: boolean): string {
   return inTableCell ? text.replaceAll("|", "\\|") : text;
@@ -985,6 +997,11 @@ function csvCellText(cell: Element): string {
   return parts.join("").replace(/[\u0001\u0002]+/g, " ");
 }
 
+/**
+ * @ensures plainValuesAreKept: implies(value === "a" || value === "", result === value)
+ * @ensures separatorsAreQuoted: implies(value.includes(",") || value.includes("\n") || value.includes("\""), result.startsWith("\"") && result.endsWith("\""))
+ * @ensures edgeSpacesAreQuoted: implies(value.startsWith(" ") || value.endsWith(" "), result.startsWith("\"") && result.endsWith("\""))
+ */
 function csvCell(value: string): string {
   // Edge spaces from inline code are quoted so a CSV reader keeps them.
   return /[",\n\u2028\u2029]/.test(value) || value !== value.trim()
@@ -1155,6 +1172,7 @@ const HTML_TABLE_STYLE = "border-collapse:collapse";
 const HTML_CELL_STYLE = "border:1px solid #d0d7de;padding:6px 12px;vertical-align:top";
 const HTML_HEADER_CELL_STYLE = `${HTML_CELL_STYLE};background-color:#f6f8fa;color:#1f2328;font-weight:600`;
 
+/** @ensures plainTextIsKept: implies(value === "a b", result === value) */
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -1176,7 +1194,10 @@ function elementScriptNumber(element: Element, text: string): string | null {
   return element.children.length ? null : scriptNumber(element.tagName, text);
 }
 
-/** Preformatted text keeps its lines and spacing as breaks and nonbreaking spaces. */
+/**
+ * Preformatted text keeps its lines and spacing as breaks and nonbreaking spaces.
+ * @ensures noPlainSpaces: !result.includes(" ") || text.includes("\n") || text.includes("\r")
+ */
 function preformattedCellText(text: string): string {
   return text
     .replace(/\r\n?|\n/g, CELL_LINE_BREAK)
@@ -1315,7 +1336,12 @@ function htmlCellContent(cell: Element): string {
   return html;
 }
 
-/** Physical alignment for a paste target; logical values follow the table direction. */
+/**
+ * Physical alignment for a paste target; logical values follow the table direction.
+ * @ensures physicalValuesAreKept: implies(align === "left" || align === "right" || align === "center" || align === "justify", result === align)
+ * @ensures logicalValuesFollowTheDirection: implies(align === "start", result === (rtl ? "right" : "left")) && implies(align === "end", result === (rtl ? "left" : "right"))
+ * @ensures implies(align === "" || align === "inherit", result === "")
+ */
 function htmlCellAlignment(align: string, rtl: boolean): string {
   switch (align) {
     case "left":
@@ -1332,7 +1358,10 @@ function htmlCellAlignment(align: string, rtl: boolean): string {
   }
 }
 
-/** HTML's non-negative integer parsing: leading digits count, anything invalid is 1. */
+/**
+ * HTML's non-negative integer parsing: leading digits count, anything invalid is 1.
+ * @ensures neverNegative: result >= 0
+ */
 function parseTableSpan(value: string | null): number {
   const span = Number.parseInt(value ?? "", 10);
   return Number.isNaN(span) || span < 0 ? 1 : span;

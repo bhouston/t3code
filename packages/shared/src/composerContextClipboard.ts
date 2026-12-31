@@ -19,6 +19,10 @@ export function encodeComposerContextFragment(
 
 const HTML_WRAPPER_SLACK_CHARS = 4096;
 
+/**
+ * @ensures htmlIsKept: implies(html !== undefined, result.startsWith("<div data-t3-context-fragment=\"") && result.endsWith("</div>"))
+ * @ensures textIsPreformatted: implies(html === undefined, result.startsWith("<pre data-t3-context-fragment=\"") && result.endsWith("</pre>"))
+ */
 export function encodeComposerContextClipboardHtml(
   text: string,
   fragment: string,

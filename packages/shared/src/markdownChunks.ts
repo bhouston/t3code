@@ -147,7 +147,12 @@ export function splitMarkdown(
   return { pieces, definitions, end, tooLarge: false };
 }
 
-/** Leads a piece with the file's definitions: the first of a label wins, as in the whole file. */
+/**
+ * Leads a piece with the file's definitions: the first of a label wins, as in the whole file.
+ * @ensures result.endsWith(text)
+ * @ensures definitionsLead: implies(definitions !== "", result.startsWith(definitions + "\n"))
+ * @ensures implies(definitions === "", result === text)
+ */
 export function withMarkdownDefinitions(text: string, definitions: string): string {
   return definitions ? `${definitions}\n${text}` : text;
 }

@@ -9,6 +9,11 @@ export function taskListMarkerOffset(markdown: string, listItemStart: number): n
   return taskMarker.exec(markdown) ? taskMarker.lastIndex - 3 : null;
 }
 
+/**
+ * @requires Number.isSafeInteger(markerOffset)
+ * @ensures sameLength: result.length === markdown.length
+ * @ensures otherTextIsKept: result === markdown || result === markdown.slice(0, markerOffset + 1) + (checked ? "x" : " ") + markdown.slice(markerOffset + 2)
+ */
 export function setMarkdownTaskChecked(
   markdown: string,
   markerOffset: number,

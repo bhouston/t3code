@@ -100,10 +100,19 @@ const US_MAC_OPTION_GLYPH_LETTERS: ReadonlyMap<string, string> = new Map([
   ["¸", "z"],
 ]);
 
+/**
+ * @ensures implies(platform === "MacIntel" || platform === "macOS" || platform === "iPhone" || platform === "iPad", result)
+ * @ensures implies(platform === "Win32" || platform === "Linux x86_64" || platform === "", !result)
+ */
 export function isMacPlatform(platform: string): boolean {
   return /mac|iphone|ipad|ipod/i.test(platform);
 }
 
+/**
+ * @ensures implies(key === "esc" || key === "escape", result === "escape")
+ * @ensures optionSpace: implies(key === "\u00a0" || key === " ", result === " ")
+ * @ensures neverEmptiesAKey: implies(key.length > 0, result.length > 0)
+ */
 export function normalizeEventKey(key: string): string {
   const normalized = key.toLowerCase();
   if (normalized === "esc") return "escape";
@@ -157,6 +166,11 @@ export function duplicateSymbolLetterKey(
 }
 
 // Shift+"[" types "{" (US, JIS, ABNT2); AltGr and unshifted (Programmer Dvorak) braces stay braces.
+/**
+ * @ensures onlyWithShift: implies(!event.shiftKey || event.altKey, result === undefined)
+ * @ensures implies(event.shiftKey && !event.altKey && event.key === "{", result === "[") && implies(event.shiftKey && !event.altKey && event.key === "}", result === "]")
+ * @ensures otherKeysHaveNone: implies(event.key !== "{" && event.key !== "}", result === undefined)
+ */
 export function shiftedBracketKey(
   event: Pick<ShortcutEventLike, "key" | "shiftKey" | "altKey">,
 ): "[" | "]" | undefined {
@@ -166,6 +180,11 @@ export function shiftedBracketKey(
 
 // French AZERTY types "." on Shift+Comma. Dvorak puts comma and period on
 // letter keys, where falling back to Ctrl+Shift+E would open the effort picker.
+/**
+ * @ensures onlyWithCtrlAndShiftAlone: implies(!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey, result === undefined)
+ * @ensures result === undefined || result === "," || result === "."
+ * @ensures azertyComma: implies(event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && event.code === "Comma" && event.key === ".", result === ",")
+ */
 export function ctrlShiftPunctuationKey(event: ShortcutEventLike): "," | "." | undefined {
   if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return undefined;
   if (event.code === "Comma" && event.key === ".") return ",";

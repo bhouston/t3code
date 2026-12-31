@@ -57,6 +57,10 @@ export function mayHoldNativeMath(node: Root | RootContent, source: string): boo
 }
 
 // `<img src="https://…` is an HTML attribute still streaming in, which brackets would break.
+/**
+ * @requires Number.isSafeInteger(start) && 1 <= start && start <= source.length
+ * @ensures needsAnOpenTag: implies(!source.includes("<"), !result)
+ */
 function inUnfinishedHtmlTag(source: string, start: int): boolean {
   const tag = source.lastIndexOf("<", start - 1);
   return tag >= 0 && /^<[a-z][^<>]*=["']?$/i.test(source.slice(tag, start));

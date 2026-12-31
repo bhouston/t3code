@@ -291,6 +291,7 @@ const COUNTRY_HOSTNAME_TLDS = new Set([
   "cc",
 ]);
 
+/** @ensures dotFilesAreNoHosts: implies(segment.startsWith("."), !result) */
 function looksLikeHostname(segment: string, hasPosition: boolean): boolean {
   if (segment.startsWith(".")) return false;
   const lowered = segment.toLowerCase();
@@ -358,6 +359,7 @@ export function inlineCodeFilePathCandidate(codeText: string): string | null {
   return candidate;
 }
 
+/** @ensures implies(!value.includes("%"), result === value) */
 export function safeDecodeURIComponent(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -367,8 +369,13 @@ export function safeDecodeURIComponent(value: string): string {
 }
 
 // Markdown whitespace is ASCII, so a path may end in U+00A0. A `$` regex would be quadratic.
+/** @ensures result.length <= value.length */
 function trimAscii(value: string): string {
   let end = value.length;
+  /**
+   * @invariant 0 <= end && end <= value.length
+   * @decreases end
+   */
   while (/[ \t\r\n]/.test(value.charAt(end - 1))) end--;
   return value.slice(0, end).replace(/^[ \t\r\n]+/, "");
 }
@@ -386,11 +393,16 @@ export function encodeMarkdownLinkBoundaryWhitespace(url: string, strayPercent: 
     .join("%");
 }
 
+/** @ensures result.length <= value.length */
 export function normalizeMarkdownLinkDestination(value: string): string {
   const trimmed = trimAscii(value);
   return trimmed.startsWith("<") && trimmed.endsWith(">") ? trimmed.slice(1, -1) : trimmed;
 }
 
+/**
+ * @ensures theHashStartsWithItsSign: result.hash === "" || result.hash.startsWith("#")
+ * @ensures plainPathsAreKept: implies(!value.includes("#") && !value.includes("?"), result.path === value)
+ */
 export function splitMarkdownLinkSearchAndHash(value: string): {
   readonly path: string;
   readonly hash: string;
@@ -498,6 +510,7 @@ export function viewedImageMarkdownSource(path: string): string {
   return /^file:/i.test(path) ? path : path.replace(/[%#?]/g, encodeURIComponent);
 }
 
+/** @ensures onlyFilesWithoutAPreview: result === (source._tag === "WorkspaceFile" && mediaKind === null) */
 export function shouldRenderMarkdownImageAsFileLink(
   source: MarkdownImageSource,
   mediaKind: "image" | "video" | "audio" | null,
@@ -571,6 +584,10 @@ export function literalFileLinkLabel(
   return hasMath && isMarkdownFileLinkLabel(label, href) ? label : null;
 }
 
+/**
+ * @ensures implies(path === "a.ts" || path === "./a.ts" || path === "../a.ts" || path === "src/a.ts", result)
+ * @ensures absolutePathsAreNot: implies(path.startsWith("/") || path === "C:\\a.ts", !result)
+ */
 export function isRelativeFilePath(path: string): boolean {
   return (
     RELATIVE_PATH_PREFIX_PATTERN.test(path) ||
@@ -594,6 +611,7 @@ function looksLikeFilePath(path: string, authoredPath: string, hasLinePosition =
   return RELATIVE_FILE_PATH_PATTERN.test(authoredPath) || RELATIVE_FILE_NAME_PATTERN.test(path);
 }
 
+/** @ensures implies(!path.includes(":"), !result) */
 function hasExternalScheme(path: string): boolean {
   if (isWindowsAbsolutePath(path)) return false;
   const match = path.match(EXTERNAL_SCHEME_PATTERN);
@@ -752,12 +770,24 @@ function expandMarkdownLine(line: string): string {
   });
 }
 
+/**
+ * @requires Number.isSafeInteger(position) && 0 <= position && position <= source.length
+ * @ensures 0 <= result && position + result <= source.length
+ */
 function markdownIndent(source: string, position: int): number {
   let indent = 0;
+  /**
+   * @invariant 0 <= indent && position + indent <= source.length
+   * @decreases source.length - indent
+   */
   while (source.charAt(position + indent) === " ") indent += 1;
   return indent;
 }
 
+/**
+ * @requires Number.isSafeInteger(marker) && 0 <= marker && marker < source.length
+ * @ensures oneSpaceIsOptional: result === marker + 1 || (result === marker + 2 && source.charAt(marker + 1) === " ")
+ */
 function blockquoteContentStart(source: string, marker: number): number {
   return marker + (source.charAt(marker + 1) === " " ? 2 : 1);
 }
@@ -1420,6 +1450,10 @@ function resolveParsedFileLinkTarget(
   return formatFilePathPosition({ ...target, path: resolveMarkdownLinkPath(target.path, baseDir) });
 }
 
+/**
+ * @ensures implies(href === "C:\\a.ts" || href === "C:/a.ts", result)
+ * @ensures implies(href === "/a.ts" || href === "C:" || href === "https://t3.gg", !result)
+ */
 export function isWindowsDrivePathHref(href: string): boolean {
   return /^[A-Za-z]:[\\/]/.test(safeDecodeURIComponent(href));
 }
@@ -1500,6 +1534,11 @@ function bareFilePath(source: string): string | null {
 }
 
 // A drive path separates with `\` as well as `/`.
+/**
+ * @ensures inDrivePathsAlsoTheLastBackslash: implies(drive, path.lastIndexOf("\\") < result)
+ * @ensures theLastSlashIsBeforeTheName: path.lastIndexOf("/") < result
+ * @ensures 0 <= result && result <= path.length
+ */
 const nameStart = (path: string, drive: boolean) =>
   Math.max(path.lastIndexOf("/"), drive ? path.lastIndexOf("\\") : -1) + 1;
 

@@ -62,6 +62,7 @@ const encodeRotationPlan = Schema.encodeEffect(RotationPlan);
 
 const ROTATION_SUFFIX = ".rotating";
 
+/** @ensures otherFilesHaveNone: implies(!fileName.includes(".rotating"), result === undefined) */
 export function rotationSidecarBase(fileName: string): string | undefined {
   const index = fileName.lastIndexOf(ROTATION_SUFFIX);
   if (index < 0) return undefined;

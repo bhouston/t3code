@@ -178,6 +178,10 @@ export type SpawnExecutableResolver = (
   env: NodeJS.ProcessEnv,
 ) => string | undefined | Promise<string | undefined>;
 
+/**
+ * @ensures aSlashIsAlwaysExplicit: implies(command.includes("/"), result)
+ * @ensures backslashesCountOnlyOnWindows: implies(platform !== "win32" && !command.includes("/"), !result)
+ */
 function isExplicitCommandPath(command: string, platform: NodeJS.Platform): boolean {
   return command.includes("/") || (platform === "win32" && command.includes("\\"));
 }
@@ -273,6 +277,11 @@ export interface WindowsEnvironmentProbeOptions {
   readonly loadProfile?: boolean;
 }
 
+/**
+ * @ensures blankIsUndefined: implies(value === null || value === undefined || value.trim() === "", result === undefined)
+ * @ensures theTrimmedText: implies(value !== null && value !== undefined && value.trim() !== "", result === value.trim())
+ * @ensures neverEmpty: result !== ""
+ */
 function trimNonEmpty(value: string | null | undefined): string | undefined {
   const trimmed = value === null || value === undefined ? undefined : value.trim();
   return trimmed && trimmed.length > 0 ? trimmed : undefined;
@@ -361,10 +370,12 @@ export function listExistingPosixCliDirs(
   ].filter(isDirectory);
 }
 
+/** @ensures result.startsWith("__T3CODE_ENV_") && result.endsWith("_START__") */
 function envCaptureStart(name: string): string {
   return `__T3CODE_ENV_${name}_START__`;
 }
 
+/** @ensures result.startsWith("__T3CODE_ENV_") && result.endsWith("_END__") */
 function envCaptureEnd(name: string): string {
   return `__T3CODE_ENV_${name}_END__`;
 }
@@ -748,15 +759,21 @@ function normalizePathEntry(entry: string, platform: NodeJS.Platform): string {
   return platform === "win32" ? entry.trim().replace(/^"+|"+$/g, "") : entry;
 }
 
+/** @ensures result === (platform === "win32" ? ";" : ":") */
 function pathDelimiterForPlatform(platform: NodeJS.Platform): string {
   return platform === "win32" ? WINDOWS_PATH_DELIMITER : POSIX_PATH_DELIMITER;
 }
 
+/** @ensures otherSystemsCompareExactly: implies(platform !== "win32", result === entry) */
 function normalizePathEntryForComparison(entry: string, platform: NodeJS.Platform): string {
   const normalized = normalizePathEntry(entry, platform);
   return platform === "win32" ? normalized.toLowerCase() : normalized;
 }
 
+/**
+ * @ensures noQuotesOnWindows: implies(platform === "win32", !result.includes("\""))
+ * @ensures otherSystemsKeepTheEntry: implies(platform !== "win32", result === entry)
+ */
 function sanitizePathEntry(entry: string, platform: NodeJS.Platform): string {
   return platform === "win32" ? entry.replaceAll('"', "") : entry;
 }
@@ -990,6 +1007,12 @@ function endsSpellingGroup(candidates: ReadonlyArray<string>, index: number): bo
 
 // The listing must start after the mtime's timestamp step has passed, and a relative entry
 // names another directory once the working directory changes.
+/**
+ * @ensures settledFoldersAreReused: implies(isAbsolute(directory) && listedAtMs - modified >= 2000, result)
+ * @ensures recentChangesAreReadAgain: implies(listedAtMs - modified < 2000, !result)
+ * @pure isAbsolute
+ * @ensures relativeFoldersAreReadAgain: implies(!isAbsolute(directory), !result)
+ */
 function isReusableListing(
   directory: string,
   modified: number,
