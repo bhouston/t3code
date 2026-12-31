@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type { FootnoteDefinition, Node, RootContent, Root } from "mdast";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
@@ -770,7 +771,7 @@ export interface ReadAloudPosition {
 }
 
 const occurrences = (text: string, find: string) => {
-  let count = 0;
+  let count: int = 0;
   for (let at = text.indexOf(find); at !== -1; at = text.indexOf(find, at + find.length)) count++;
   return count;
 };

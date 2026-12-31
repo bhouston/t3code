@@ -16,9 +16,9 @@ export function setMarkdownTaskChecked(
 ): string {
   if (
     markerOffset < 0 ||
-    markdown[markerOffset] !== "[" ||
-    !/[ xX]/.test(markdown[markerOffset + 1] ?? "") ||
-    markdown[markerOffset + 2] !== "]"
+    markdown.charAt(markerOffset) !== "[" ||
+    !/[ xX]/.test(markdown.charAt(markerOffset + 1)) ||
+    markdown.charAt(markerOffset + 2) !== "]"
   ) {
     return markdown;
   }

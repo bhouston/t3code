@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Result from "effect/Result";
@@ -53,12 +54,12 @@ export const fromLenientJson = <S extends Schema.Top>(schema: S) =>
 /** Reads JSON that may hold comments and trailing commas. */
 export const decodeLenientUnknown = Schema.decodeExit(fromLenientJson(Schema.Unknown));
 
-function balancedObjectEnd(text: string, start: number): number {
+function balancedObjectEnd(text: string, start: int): number {
   let depth = 0;
   let inString = false;
   let escaping = false;
   for (let index = start; index < text.length; index += 1) {
-    const char = text[index];
+    const char = text.charAt(index);
     if (inString) {
       if (escaping) {
         escaping = false;

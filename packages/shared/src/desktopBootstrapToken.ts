@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import * as Mac from "effect/crypto/Mac";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -7,7 +8,7 @@ export const DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 const utf8 = (value: string) => new TextEncoder().encode(value);
 
-function windowIndex(nowMs: number): number {
+function windowIndex(nowMs: int): number {
   return Math.floor(nowMs / DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS);
 }
 

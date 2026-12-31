@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 /** Shared ranking keeps command palettes and MCP thread search consistent across surfaces. */
 
 import type { OrchestrationV2ThreadOpens } from "@t3tools/contracts/orchestrationV2";
@@ -61,7 +62,7 @@ function alnumBit(code: number): number {
   return 0;
 }
 
-function bigramBit(code0: number, code1: number): number {
+function bigramBit(code0: int, code1: int): number {
   if (!isAsciiAlnumCode(code0) || !isAsciiAlnumCode(code1)) return 0;
   return 1 << ((code0 * 29 + code1) % 31);
 }
@@ -352,8 +353,8 @@ const WHITESPACE = /\s/;
 function unwrapQuery(query: string): string {
   let start = 0;
   let end = query.length;
-  while (start < end && QUOTE_OR_SPACE.test(query[start]!)) start++;
-  while (end > start && QUOTE_OR_SPACE.test(query[end - 1]!)) end--;
+  while (start < end && QUOTE_OR_SPACE.test(query.charAt(start))) start++;
+  while (end > start && QUOTE_OR_SPACE.test(query.charAt(end - 1))) end--;
   return query.slice(start, end);
 }
 
@@ -386,7 +387,9 @@ export function foldSearchQuery(query: string): string {
 
 /** The words of a folded exact query, or null when the query is not exact. */
 function exactPhrase(normalizedQuery: string): string | null {
-  return normalizedQuery.length > 2 && normalizedQuery[0] === '"' && normalizedQuery.endsWith('"')
+  return normalizedQuery.length > 2 &&
+    normalizedQuery.startsWith('"') &&
+    normalizedQuery.endsWith('"')
     ? normalizedQuery.slice(1, -1)
     : null;
 }
@@ -410,10 +413,10 @@ function wordEnd(field: SearchField, index: number): number {
 
 function equalSlice(
   left: string,
-  leftStart: number,
+  leftStart: int,
   right: string,
-  rightStart: number,
-  length: number,
+  rightStart: int,
+  length: int,
 ): boolean {
   for (let offset = 0; offset < length; offset++) {
     if (left.charCodeAt(leftStart + offset) !== right.charCodeAt(rightStart + offset)) return false;
@@ -425,8 +428,8 @@ function equalSlice(
 function withinOneEditSlice(
   left: string,
   right: string,
-  rightStart: number,
-  rightLength: number,
+  rightStart: int,
+  rightLength: int,
   swapOnly: boolean,
 ): boolean {
   const leftLength = left.length;
@@ -1490,9 +1493,9 @@ const MESSAGE_PREFIX = 0.8;
 
 // The last position at or before `from` that is not a combining accent, keeping
 // index 0 for leading marks as `foldSearchField` does so "Cafe\u0301Tools" splits like "CaféTools".
-function skipAccentsBack(text: string, from: number): number {
+function skipAccentsBack(text: string, from: int): number {
   let position = from;
-  while (position > 0 && COMBINING_ACCENT.test(text[position]!)) position--;
+  while (position > 0 && COMBINING_ACCENT.test(text.charAt(position))) position--;
   return position;
 }
 

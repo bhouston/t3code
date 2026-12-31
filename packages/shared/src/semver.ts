@@ -8,8 +8,11 @@ interface ParsedSemver {
 const SEMVER_NUMBER_SEGMENT = /^\d+$/;
 
 function normalizeSemverVersion(version: string): string {
-  const [versionWithoutBuildMetadata = ""] = version.trim().split("+", 1);
-  const [main, ...prereleaseParts] = versionWithoutBuildMetadata.split("-");
+  const buildParts = version.trim().split("+");
+  const versionWithoutBuildMetadata = buildParts[0] ?? "";
+  const versionParts = versionWithoutBuildMetadata.split("-");
+  const main = versionParts[0];
+  const prereleaseParts = versionParts.slice(1);
   const prerelease = prereleaseParts.join("-");
   const rawSegments = (main ?? "").split(".");
   const segments: string[] = [];
@@ -30,7 +33,9 @@ function normalizeSemverVersion(version: string): string {
 
 export function parseSemver(value: string): ParsedSemver | null {
   const normalized = normalizeSemverVersion(value).replace(/^v/, "");
-  const [main = "", ...prereleaseParts] = normalized.split("-");
+  const normalizedParts = normalized.split("-");
+  const main = normalizedParts[0] ?? "";
+  const prereleaseParts = normalizedParts.slice(1);
   const prerelease = prereleaseParts.join("-");
   const segments = main.split(".");
   if (segments.length !== 3) {
@@ -52,15 +57,16 @@ export function parseSemver(value: string): ParsedSemver | null {
   const major = Number.parseInt(majorSegment, 10);
   const minor = Number.parseInt(minorSegment, 10);
   const patch = Number.parseInt(patchSegment, 10);
-  if (![major, minor, patch].every(Number.isInteger)) {
+  if (!Number.isInteger(major) || !Number.isInteger(minor) || !Number.isInteger(patch)) {
     return null;
   }
 
+  const prereleaseSegments = parsePrereleaseSegments(prerelease);
   return {
     major,
     minor,
     patch,
-    prerelease: parsePrereleaseSegments(prerelease),
+    prerelease: prereleaseSegments,
   };
 }
 
@@ -69,7 +75,8 @@ function parsePrereleaseSegments(prerelease: string | undefined): ReadonlyArray<
     return [];
   }
   const segments: string[] = [];
-  for (const segment of prerelease.split(".")) {
+  const parts = prerelease.split(".");
+  for (const segment of parts) {
     const trimmed = segment.trim();
     if (trimmed.length > 0) {
       segments.push(trimmed);

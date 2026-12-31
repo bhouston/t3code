@@ -86,7 +86,8 @@ export const CLI_RELEASE_CHANNELS: ReadonlyArray<CliReleaseChannel> = [
 ];
 
 export function cliReleaseChannelOf(version: string): CliReleaseChannel {
-  const channel = /^[^-+]+-(nightly|preview)\.\d{8}\.\d+$/.exec(version)?.[1];
+  const channelMatch = /^[^-+]+-(nightly|preview)\.\d{8}\.\d+$/.exec(version);
+  const channel = channelMatch === null ? undefined : channelMatch[1];
   return channel === "nightly" || channel === "preview" ? channel : "stable";
 }
 
@@ -158,8 +159,9 @@ export function newestCliReleaseVersion(
   options?: { readonly includeDrafts?: boolean },
 ): string | undefined {
   for (const release of releases) {
-    if (release.draft && options?.includeDrafts !== true) continue;
-    const version = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(release.tag_name)?.[1];
+    if (release.draft && (options === undefined || options.includeDrafts !== true)) continue;
+    const versionMatch = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(release.tag_name);
+    const version = versionMatch === null ? undefined : versionMatch[1];
     if (version === undefined) continue;
     if (cliReleaseChannelOf(version) === channel) return version;
   }

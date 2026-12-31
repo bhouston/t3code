@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 export type RankedSearchResult<T> = {
   item: T;
   score: number;
@@ -43,11 +44,16 @@ export function normalizeSearchQuery(
     : trimmed.toLowerCase();
 }
 
-function isSurrogatePairAt(value: string, index: number, unit: number): boolean {
-  return unit >= 0xd800 && unit <= 0xdbff && (value.charCodeAt(index + 1) & 0xfc00) === 0xdc00;
+function isSurrogatePairAt(value: string, index: int, unit: number): boolean {
+  return (
+    unit >= 0xd800 &&
+    unit <= 0xdbff &&
+    index + 1 < value.length &&
+    (value.charCodeAt(index + 1) & 0xfc00) === 0xdc00
+  );
 }
 
-function findLoneSurrogateIndex(value: string, start: number, target: number): number {
+function findLoneSurrogateIndex(value: string, start: int, target: number): int {
   for (let index = start; index < value.length; index += 1) {
     const unit = value.charCodeAt(index);
     if (isSurrogatePairAt(value, index, unit)) index += 1;
@@ -111,13 +117,13 @@ function lengthPenalty(value: string, query: string): number {
   return Math.min(64, Math.max(0, value.length - query.length));
 }
 
-const DEFAULT_BOUNDARY_MARKERS = [" ", "-", "_", "/"] as const;
+const DEFAULT_BOUNDARY_MARKERS = Object.freeze([" ", "-", "_", "/"] as const);
 
 function findBoundaryMatchIndex(
   value: string,
   query: string,
   boundaryMarkers: readonly string[],
-  firstMatchIndex: number,
+  firstMatchIndex: int,
 ): number | null {
   if (boundaryMarkers.length === 0) return null;
 

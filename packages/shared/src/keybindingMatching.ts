@@ -157,14 +157,16 @@ export function duplicateSymbolLetterKey(
 }
 
 // Shift+"[" types "{" (US, JIS, ABNT2); AltGr and unshifted (Programmer Dvorak) braces stay braces.
-export function shiftedBracketKey(event: Pick<ShortcutEventLike, "key" | "shiftKey" | "altKey">) {
+export function shiftedBracketKey(
+  event: Pick<ShortcutEventLike, "key" | "shiftKey" | "altKey">,
+): "[" | "]" | undefined {
   if (!event.shiftKey || event.altKey) return undefined;
   return event.key === "{" ? "[" : event.key === "}" ? "]" : undefined;
 }
 
 // French AZERTY types "." on Shift+Comma. Dvorak puts comma and period on
 // letter keys, where falling back to Ctrl+Shift+E would open the effort picker.
-export function ctrlShiftPunctuationKey(event: ShortcutEventLike) {
+export function ctrlShiftPunctuationKey(event: ShortcutEventLike): "," | "." | undefined {
   if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return undefined;
   if (event.code === "Comma" && event.key === ".") return ",";
   if (!event.code?.startsWith("Key")) return undefined;

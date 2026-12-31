@@ -1,7 +1,8 @@
 export function terminalNumber(terminalId: string): string | undefined {
-  return /^term(?:inal)?-(\d+)(?:-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i.exec(
+  const match = /^term(?:inal)?-(\d+)(?:-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i.exec(
     terminalId,
-  )?.[1];
+  );
+  return match === null ? undefined : match[1];
 }
 
 export function getTerminalLabel(terminalId: string): string {

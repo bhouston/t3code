@@ -191,8 +191,9 @@ function extractCommandFromTitle(title: string | undefined): string | undefined 
   if (!title) {
     return undefined;
   }
-  const backtickMatch = /`([^`]+)`/u.exec(title);
-  return backtickMatch?.[1]?.trim() || undefined;
+  const backtickMatch = /`([^`]+)`/.exec(title);
+  const command = backtickMatch === null ? undefined : backtickMatch[1];
+  return command === undefined ? undefined : command.trim() || undefined;
 }
 
 function extractToolCommand(data: Record<string, unknown> | undefined, title: string | undefined) {
@@ -336,10 +337,10 @@ export type ToolActivityAction = "command" | "read" | "file_change" | "search" |
 
 function toolNameToken(value: string | undefined): string | undefined {
   const trimmed = asTrimmedString(value);
-  if (!trimmed || /__|[./]/u.test(trimmed)) {
+  if (!trimmed || /__|[./]/.test(trimmed)) {
     return undefined;
   }
-  return trimmed.replace(/[_\s-]/gu, "").toLowerCase();
+  return trimmed.replace(/[_\s-]/g, "").toLowerCase();
 }
 
 export function classifyToolActivity(input: {

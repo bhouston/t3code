@@ -31,12 +31,12 @@ const DRIVER_FAMILY: Readonly<Record<string, WrappedFamily>> = {
  * What to call the models of providers with no public list to check a name against. An account can
  * list early-access ones, and people share Wrapped, so these go by the provider's own name.
  */
-export const WRAPPED_VENDOR_NAMES: Readonly<Record<string, string>> = {
+export const WRAPPED_VENDOR_NAMES: Readonly<Record<string, string>> = Object.freeze({
   cursor: "Grok Build",
   grok: "Grok Build",
   kiro: "Kiro",
   muse: "Muse Code",
-};
+});
 
 /** The retired Grok driver lists no models, so everything it ran goes by its vendor's name. */
 export const retiredVendorName = (driver: string | null) =>

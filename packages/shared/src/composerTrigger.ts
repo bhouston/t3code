@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { parseMarkdownFileLink, SCRIPT_PUNCTUATION } from "./markdownLinks.ts";
 import { trimMessageText } from "./model.ts";
 
@@ -76,12 +77,12 @@ function isWhitespace(char: string): boolean {
 /** A second slash or backslash makes the whole word a path, even when the caret precedes it. */
 function isPathWord(
   text: string,
-  wordStart: number,
-  cursor: number,
+  wordStart: int,
+  cursor: int,
   isWhitespaceChar: (char: string) => boolean,
 ): boolean {
   let wordEnd = cursor;
-  while (wordEnd < text.length && !isWhitespaceChar(text[wordEnd] ?? "")) {
+  while (wordEnd < text.length && !isWhitespaceChar(text.charAt(wordEnd))) {
     wordEnd += 1;
   }
   return /[/\\]/.test(text.slice(wordStart + 1, wordEnd));
@@ -108,7 +109,7 @@ function isCurrencyAmountQuery(query: string): boolean {
 
 /** `@table.tsx:266-271` and `@terminal-1:12` already name lines, so there is no file left to search for. */
 export function isLineReferenceQuery(query: string): boolean {
-  return /[^:]:\d+(?:-\d+)?[^\w/\\]*$/u.test(query);
+  return /[^:]:\d+(?:-\d+)?[^\w/\\]*$/.test(query);
 }
 
 // Pull request chips also start right after full-width punctuation, as in `请看，#123`.
@@ -247,7 +248,7 @@ export function isSlashCommand(message: {
   readonly text: string;
   readonly attachments: ReadonlyArray<unknown>;
 }): boolean {
-  return message.attachments.length === 0 && /^\/[\w:-]+(?:\s|$)/u.test(message.text.trim());
+  return message.attachments.length === 0 && /^\/[\w:-]+(?:\s|$)/.test(message.text.trim());
 }
 
 /** `/clear` as the whole message arms a fresh session instead of sending. */

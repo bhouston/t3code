@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- flushSync must write before the process exits.
 import * as NodeFS from "node:fs";
 import * as Cause from "effect/Cause";
@@ -339,7 +340,7 @@ const TRACE_ATTRIBUTE_TRUNCATED_LENGTH = 200;
 const TRACE_ATTRIBUTE_TRUNCATION_SUFFIX = "…[truncated]";
 const ALWAYS_TRUNCATED_TRACE_ATTRIBUTES: ReadonlySet<string> = new Set(["db.query.text"]);
 
-function truncateTraceString(value: string, length: number): string {
+function truncateTraceString(value: string, length: int): string {
   const last = value.charCodeAt(length - 1);
   const end = length - (last >= 0xd800 && last <= 0xdbff ? 1 : 0);
   return `${value.slice(0, end)}${TRACE_ATTRIBUTE_TRUNCATION_SUFFIX}`;
@@ -641,7 +642,7 @@ class LocalFileSpan implements Tracer.Span {
   events: Array<[name: string, startTime: bigint, attributes: Record<string, unknown>]>;
   private readonly delegate: Tracer.Span;
   private readonly sampleRoutineSpans: boolean;
-  private readonly push: (record: EffectTraceRecord) => void;
+  private readonly pushRecord: (record: EffectTraceRecord) => void;
 
   constructor(
     options: Parameters<Tracer.Tracer["span"]>[0],
@@ -651,7 +652,7 @@ class LocalFileSpan implements Tracer.Span {
   ) {
     this.delegate = delegate;
     this.sampleRoutineSpans = sampleRoutineSpans;
-    this.push = push;
+    this.pushRecord = push;
     this.name = delegate.name;
     this.spanId = delegate.spanId;
     this.traceId = delegate.traceId;
@@ -680,7 +681,7 @@ class LocalFileSpan implements Tracer.Span {
     this.delegate.end(endTime, redactExitCredentials(traceExit));
 
     if (this.sampled && !(this.sampleRoutineSpans && this.isDroppableRoutine(endTime, traceExit))) {
-      this.push(spanToTraceRecord(this));
+      this.pushRecord(spanToTraceRecord(this));
     }
   }
 

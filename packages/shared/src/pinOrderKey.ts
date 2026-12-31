@@ -10,8 +10,8 @@ export const LEADING_ORDER_TIER = "0";
 function isValidPinOrderKey(key: string): boolean {
   if (key.startsWith(LEADING_ORDER_TIER)) key = key.slice(LEADING_ORDER_TIER.length);
   if (key.length === 0) return false;
-  for (const char of key) {
-    if (!PIN_ORDER_DIGITS.includes(char)) return false;
+  for (let index = 0; index < key.length; index += 1) {
+    if (!PIN_ORDER_DIGITS.includes(key.charAt(index))) return false;
   }
   // A trailing minimum digit would leave no room to sort a key immediately
   // before this one; generators never produce it, so treat it as corrupt.

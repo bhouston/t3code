@@ -20,8 +20,8 @@ export function getProjectFaviconResourceKey(
 // Lists read this for every row, and parsing with URL (a JS polyfill on Hermes) is slow and walks
 // a whole inline data: favicon; the last path segment is all either caller needs.
 function lastPathSegment(url: string): string {
-  const end = url.search(/[?#]/);
-  const path = end === -1 ? url : url.slice(0, end);
+  const beforeQuery = url.split("?")[0] ?? "";
+  const path = beforeQuery.split("#")[0] ?? "";
   return path.slice(path.lastIndexOf("/") + 1);
 }
 

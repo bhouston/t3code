@@ -274,7 +274,7 @@ export interface WindowsEnvironmentProbeOptions {
 }
 
 function trimNonEmpty(value: string | null | undefined): string | undefined {
-  const trimmed = value?.trim();
+  const trimmed = value === null || value === undefined ? undefined : value.trim();
   return trimmed && trimmed.length > 0 ? trimmed : undefined;
 }
 

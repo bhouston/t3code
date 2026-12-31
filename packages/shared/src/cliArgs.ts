@@ -10,7 +10,7 @@ export interface ParseCliArgsOptions {
 }
 
 export function tokenizeCliArgs(args?: string): ReadonlyArray<string> {
-  const input = args;
+  const input: string = args ?? "";
   if (!input) return [];
 
   const tokens: string[] = [];
@@ -27,7 +27,7 @@ export function tokenizeCliArgs(args?: string): ReadonlyArray<string> {
         quote = undefined;
         quoted = true;
       } else if (char === "\\" && quote === '"') {
-        const next = input[index + 1];
+        const next = index + 1 < input.length ? input[index + 1] : undefined;
         if (next !== undefined && ['"', "\\", "$", "`"].includes(next)) {
           current += next;
           index++;
@@ -50,7 +50,7 @@ export function tokenizeCliArgs(args?: string): ReadonlyArray<string> {
         quoted = false;
       }
     } else if (char === "\\") {
-      const next = input[index + 1];
+      const next = index + 1 < input.length ? input[index + 1] : undefined;
       if (next !== undefined && /[\s'"]/.test(next)) {
         current += next;
         index++;

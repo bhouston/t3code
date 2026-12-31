@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -24,7 +25,7 @@ export function parseSocketAckWindow(value: string | null | undefined): number {
   return Math.max(1, Math.min(parsed, MAX_SOCKET_ACK_WINDOW));
 }
 
-function isSurrogatePairAt(text: string, index: number, code: number): boolean {
+function isSurrogatePairAt(text: string, index: int, code: int): boolean {
   if (code < 0xd800 || code > 0xdbff || index + 1 >= text.length) return false;
   const next = text.charCodeAt(index + 1);
   return next >= 0xdc00 && next <= 0xdfff;

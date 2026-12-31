@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import * as Base64 from "effect/encoding/Base64";
 import * as Result from "effect/Result";
 
@@ -82,11 +83,14 @@ function replaceBlocks(
   return result + css.slice(cursor);
 }
 
-function matchingBrace(css: string, from: number) {
+function matchingBrace(css: string, from: int) {
   let depth = 1;
   for (let index = from; index < css.length; index++) {
     if (css[index] === "{") depth++;
-    else if (css[index] === "}" && --depth === 0) return index;
+    else if (css[index] === "}") {
+      depth--;
+      if (depth === 0) return index;
+    }
   }
   return -1;
 }

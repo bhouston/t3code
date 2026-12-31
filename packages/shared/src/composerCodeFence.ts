@@ -2,8 +2,9 @@ export function parseOpeningFence(line: string): { fence: string; language: stri
   // Unlike `.`, `[^\n]` accepts the stored \r in CRLF lines.
   const match = /^(`{3,}|~{3,})([^\n]*)$/.exec(line);
   if (!match) return null;
-  const fence = match[1]!;
-  const language = match[2]!;
+  const fence = match[1];
+  const language = match[2];
+  if (fence === undefined || language === undefined) return null;
   if (fence.startsWith("`") && language.includes("`")) return null;
   return { fence, language };
 }
@@ -11,12 +12,16 @@ export function parseOpeningFence(line: string): { fence: string; language: stri
 export function isClosingFence(line: string, fence: string): boolean {
   const match = /^(`{3,}|~{3,})[ \t]*\r?$/.exec(line);
   if (!match) return false;
-  const run = match[1]!;
-  return run[0] === fence[0] && run.length >= fence.length;
+  const run = match[1];
+  if (run === undefined) return false;
+  return run.charAt(0) === fence.charAt(0) && run.length >= fence.length;
 }
 
 export function nextCodeFence(line: string, fence: string | undefined): string | undefined {
-  if (!fence) return parseOpeningFence(line)?.fence;
+  if (!fence) {
+    const opening = parseOpeningFence(line);
+    return opening === null ? undefined : opening.fence;
+  }
   return isClosingFence(line, fence) ? undefined : fence;
 }
 

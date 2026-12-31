@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 // STOP USING SLOPPY WORKAROUNDS AND REGEX BULLSHIT TO FIX PROBLEMS HERE.
 // Use the parser properly, otherwise we'll end up writing a sloppy regex Markdown
 // parser inside our own Markdown plugins.
@@ -5,7 +6,6 @@
 import type { ElementContent } from "hast";
 import type { PhrasingContent } from "mdast";
 import { decodeString } from "micromark-util-decode-string";
-import type { mediaKindFromPath } from "./mediaPreview.ts";
 import {
   isHostPath,
   isNetworkPath,
@@ -369,7 +369,7 @@ export function safeDecodeURIComponent(value: string): string {
 // Markdown whitespace is ASCII, so a path may end in U+00A0. A `$` regex would be quadratic.
 function trimAscii(value: string): string {
   let end = value.length;
-  while (/[ \t\r\n]/.test(value[end - 1] ?? "")) end--;
+  while (/[ \t\r\n]/.test(value.charAt(end - 1))) end--;
   return value.slice(0, end).replace(/^[ \t\r\n]+/, "");
 }
 
@@ -500,7 +500,7 @@ export function viewedImageMarkdownSource(path: string): string {
 
 export function shouldRenderMarkdownImageAsFileLink(
   source: MarkdownImageSource,
-  mediaKind: ReturnType<typeof mediaKindFromPath>,
+  mediaKind: "image" | "video" | "audio" | null,
 ): boolean {
   return source._tag === "WorkspaceFile" && mediaKind === null;
 }
@@ -752,14 +752,14 @@ function expandMarkdownLine(line: string): string {
   });
 }
 
-function markdownIndent(source: string, position: number): number {
+function markdownIndent(source: string, position: int): number {
   let indent = 0;
-  while (source[position + indent] === " ") indent += 1;
+  while (source.charAt(position + indent) === " ") indent += 1;
   return indent;
 }
 
 function blockquoteContentStart(source: string, marker: number): number {
-  return marker + (source[marker + 1] === " " ? 2 : 1);
+  return marker + (source.charAt(marker + 1) === " " ? 2 : 1);
 }
 
 function matchMarkdownContainers(

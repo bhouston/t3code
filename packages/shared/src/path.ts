@@ -176,7 +176,7 @@ export function isPosixAbsolutePath(path: string): boolean {
 
 export function fileBasename(path: string): string {
   const isPosix = isPosixAbsolutePath(path);
-  const trimmed = path.replace(isPosix ? /\/+$/ : /[/\\]+$/, "");
+  const trimmed = isPosix ? path.replace(/\/+$/, "") : path.replace(/[/\\]+$/, "");
   if (trimmed.length === 0) return path;
   const separatorIndex = isPosix
     ? trimmed.lastIndexOf("/")
@@ -212,7 +212,13 @@ export function workspaceRelativeFilePath(
   const relativePath = normalizedPath.slice(normalizedRoot.length + 1).replace(/^\/+/, "");
   // `/repo/../x` starts with the root but escapes it; the server rejects that as a workspace path.
   let depth = 0;
-  for (const segment of relativePath.split("/")) {
+  const segments = relativePath.split("/");
+  /**
+   * @invariant 0 <= index && index <= segments.length && 0 <= depth && depth <= index
+   * @decreases segments.length - index
+   */
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index]!;
     if (segment === "..") depth -= 1;
     else if (segment.length > 0 && segment !== ".") depth += 1;
     if (depth < 0) return null;
@@ -281,6 +287,6 @@ export function resolvePastedPath(previous: string, next: string): string {
 export function resolveWorkspaceFilePath(path: string, workspaceRoot: string): string {
   if (isAbsolutePath(path) || path.startsWith("~/") || path.startsWith("~\\")) return path;
   const isWindows = isWindowsAbsolutePath(workspaceRoot);
-  const base = workspaceRoot.replace(isWindows ? /[/\\]+$/ : /\/+$/, "");
+  const base = isWindows ? workspaceRoot.replace(/[/\\]+$/, "") : workspaceRoot.replace(/\/+$/, "");
   return isWindows ? `${base}\\${path.replaceAll("/", "\\")}` : `${base}/${path}`;
 }

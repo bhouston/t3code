@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type { Root } from "mdast";
 import type { Transformer } from "unified";
 
@@ -40,7 +41,7 @@ const LINE_ENDING = /\r\n|\r|\n/g;
 const MAY_KEEP_WHITESPACE = /(?:^|[\r\n])[ \t]|>(?:\t|[ \t]{2})/;
 const LIST_MARKER = /[-*+]|\d{1,9}[.)]/y;
 const INLINE_CONTAINERS = new Set(["emphasis", "strong", "delete", "link", "linkReference"]);
-const nextTabStop = (column: number) => (Math.floor(column / 4) + 1) * 4;
+const nextTabStop = (column: int) => (Math.floor(column / 4) + 1) * 4;
 const isBlank = (character: string | undefined) => character === " " || character === "\t";
 
 function columnAt(source: Source, line: number, offset: number): number {

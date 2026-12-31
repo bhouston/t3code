@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type { Link, Root, RootContent } from "mdast";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
@@ -56,7 +57,7 @@ export function mayHoldNativeMath(node: Root | RootContent, source: string): boo
 }
 
 // `<img src="https://…` is an HTML attribute still streaming in, which brackets would break.
-function inUnfinishedHtmlTag(source: string, start: number): boolean {
+function inUnfinishedHtmlTag(source: string, start: int): boolean {
   const tag = source.lastIndexOf("<", start - 1);
   return tag >= 0 && /^<[a-z][^<>]*=["']?$/i.test(source.slice(tag, start));
 }

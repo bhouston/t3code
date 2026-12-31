@@ -1,8 +1,9 @@
+import type { int } from "@verifyscript/core";
 export const normalizeHostname = (host: string): string => {
   const name = host.toLowerCase().replace(/^\[|\]$/g, "");
   // `/\.+$/` is quadratic on a long run of dots that doesn't end the host.
   let end = name.length;
-  while (name[end - 1] === ".") end -= 1;
+  while (name.charAt(end - 1) === ".") end -= 1;
   return name.slice(0, end);
 };
 
@@ -45,7 +46,7 @@ const parseIpv6Address = (host: string): readonly number[] | null => {
 const ipv6PrefixMatches = (
   address: readonly number[],
   prefix: readonly number[],
-  prefixLength: number,
+  prefixLength: int,
 ): boolean => {
   const fullHextets = Math.floor(prefixLength / 16);
   if (address.slice(0, fullHextets).some((part, index) => part !== prefix[index])) return false;

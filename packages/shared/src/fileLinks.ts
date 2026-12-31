@@ -101,13 +101,15 @@ export function joinPath(base: string, next: string, separator: "/" | "\\"): str
 
 function inferHomeFromCwd(cwd: string): string | undefined {
   const posixUser = cwd.match(/^\/Users\/([^/]+)/);
-  if (posixUser?.[1]) {
-    return `/Users/${posixUser[1]}`;
+  const posixUserName = posixUser === null ? undefined : posixUser[1];
+  if (posixUserName !== undefined && posixUserName !== "") {
+    return `/Users/${posixUserName}`;
   }
 
   const posixHome = cwd.match(/^\/home\/([^/]+)/);
-  if (posixHome?.[1]) {
-    return `/home/${posixHome[1]}`;
+  const posixHomeName = posixHome === null ? undefined : posixHome[1];
+  if (posixHomeName !== undefined && posixHomeName !== "") {
+    return `/home/${posixHomeName}`;
   }
 
   if (cwd === "/root" || cwd.startsWith("/root/")) {
@@ -115,8 +117,9 @@ function inferHomeFromCwd(cwd: string): string | undefined {
   }
 
   const windowsUser = cwd.match(/^([A-Za-z]:[\\/]Users[\\/][^\\/]+)/i);
-  if (windowsUser?.[1]) {
-    return windowsUser[1];
+  const windowsUserHome = windowsUser === null ? undefined : windowsUser[1];
+  if (windowsUserHome !== undefined && windowsUserHome !== "") {
+    return windowsUserHome;
   }
 
   return undefined;

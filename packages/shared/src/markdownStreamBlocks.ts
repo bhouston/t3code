@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 // GitHub keeps Ruby's \p{Word} (UTS #18 \w), spaces and hyphens.
 export function githubHeadingSlug(text: string): string {
   return text
@@ -27,8 +28,10 @@ const continuesBlock = (line: string) => /^[ \t]/.test(line) || LIST_ITEM_PATTER
 // Claude insight fences render as one callout, so they stay in one block until the closing rule.
 const INSIGHT_OPEN_PATTERN = /^( {0,3})(`?)★ Insight[ \t]+─{3,}\2[ \t]*$/u;
 const INSIGHT_CLOSE_PATTERN = /^( {0,3})(`?)─{3,}\2[ \t]*$/u;
-const isSpaceOrTab = (line: string, index: number) => line[index] === " " || line[index] === "\t";
-const isDigit = (line: string, index: number) => line[index]! >= "0" && line[index]! <= "9";
+const isSpaceOrTab = (line: string, index: int) =>
+  line.charAt(index) === " " || line.charAt(index) === "\t";
+const isDigit = (line: string, index: int) =>
+  line.charAt(index) >= "0" && line.charAt(index) <= "9";
 
 // The text of an ATX heading, also inside a list item or blockquote. Scanned by hand: as one
 // pattern, the padding and the closing hashes claim the same spaces and a long line backtracks.

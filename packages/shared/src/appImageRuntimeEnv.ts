@@ -13,9 +13,11 @@ interface NormalizedPosixPath {
 }
 
 function normalizePosixPath(value: string): NormalizedPosixPath {
+  const segments = value.split("/");
+  const parts = segments.filter((part) => part !== "" && part !== ".");
   return {
     absolute: value.startsWith("/"),
-    parts: value.split("/").filter((part) => part !== "" && part !== "."),
+    parts,
   };
 }
 

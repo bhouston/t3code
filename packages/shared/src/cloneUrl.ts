@@ -23,10 +23,10 @@ function parseCloneUrl(url: string): {
 } | null {
   const trimmed = decodeGitRemotePathSeparators(url.trim());
   if (isWindowsDrivePath(trimmed)) return null;
-  const ssh = SSH_URL.exec(trimmed);
+  const ssh = trimmed.match(SSH_URL);
   if (ssh)
     return { protocol: "ssh", host: ssh[1]!, path: ssh[3]!, customPort: !!ssh[2], scp: false };
-  const https = HTTPS_URL.exec(trimmed);
+  const https = trimmed.match(HTTPS_URL);
   if (https)
     return {
       protocol: "https",
@@ -35,7 +35,7 @@ function parseCloneUrl(url: string): {
       customPort: !!https[2],
       scp: false,
     };
-  const scp = SCP_LIKE_URL.exec(trimmed);
+  const scp = trimmed.match(SCP_LIKE_URL);
   if (scp) return { protocol: "ssh", host: scp[1]!, path: scp[2]!, customPort: false, scp: true };
   return null;
 }
@@ -70,7 +70,8 @@ export function isScpLikeCloneUrl(url: string): boolean {
 }
 
 export function cloneUrlProtocol(url: string): CloneProtocol | null {
-  return parseCloneUrl(url)?.protocol ?? null;
+  const parsed = parseCloneUrl(url);
+  return parsed === null ? null : parsed.protocol;
 }
 
 /**

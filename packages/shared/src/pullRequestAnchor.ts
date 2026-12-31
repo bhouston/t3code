@@ -82,7 +82,9 @@ function gitLabLine(
   oldLine = 0,
 ): PullRequestAnchorRange | null {
   if (!isLine(start)) return null;
-  return { start, side, end: start, endSide: side, ...(isLine(oldLine) ? { oldLine } : {}) };
+  return isLine(oldLine)
+    ? { start, side, end: start, endSide: side, oldLine }
+    : { start, side, end: start, endSide: side };
 }
 
 // GitLab names a file by its path's SHA-1 and a line by `<sha1>_<old>_<new>`, which carries both

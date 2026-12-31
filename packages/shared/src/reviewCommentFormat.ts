@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import {
   COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
   COMPOSER_CONTEXT_REVIEW_TEXT_MAX_CHARS,
@@ -26,7 +27,7 @@ const REVIEW_COMMENT_SECTION_ID_MAX_CHARS = 255;
 const REVIEW_COMMENT_FENCE_LANGUAGE_MAX_CHARS = 64;
 const DEFAULT_LEGACY_REVIEW_COMMENT_ID = "legacy_review-comment_1" as ComposerContextId;
 
-function sliceSurrogateSafe(value: string, max: number): string {
+function sliceSurrogateSafe(value: string, max: int): string {
   if (value.length <= max) return value;
   let end = Math.max(0, max);
   const last = value.charCodeAt(end - 1);

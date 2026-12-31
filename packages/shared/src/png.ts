@@ -1,7 +1,8 @@
+import type { int } from "@verifyscript/core";
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10] as const;
 const IEND = [73, 69, 78, 68];
 
-const matchesAt = (bytes: Uint8Array, index: number, expected: ReadonlyArray<number>) =>
+const matchesAt = (bytes: Uint8Array, index: int, expected: ReadonlyArray<number>) =>
   expected.every((value, offset) => bytes[index + offset] === value);
 
 const findSignature = (bytes: Uint8Array) => {
