@@ -223,13 +223,13 @@ export const ForwardCompatibleUnion = <
   tag: Tag,
 ) => {
   const known = knownTags(members, tag);
-  const unknownMember = Schema.Struct({
-    [tag]: Schema.String.check(
-      Schema.makeFilter(
-        (value: string) => !known.has(value) || `A known ${tag} must decode in full.`,
-      ),
+  const tagSchema = Schema.String.check(
+    Schema.makeFilter(
+      (value: string) => !known.has(value) || `A known ${tag} must decode in full.`,
     ),
-  } as Record<Tag, Schema.String>).pipe(
+  );
+  const fields = Object.fromEntries([[tag, tagSchema]]) as Record<Tag, Schema.String>;
+  const unknownMember = Schema.Struct(fields).pipe(
     Schema.decodeTo(Schema.instanceOf(UnknownUnionMember<Tag>), {
       decode: SchemaGetter.transform(
         (raw: Record<string, string>) => new UnknownUnionMember(tag, raw[tag]!),

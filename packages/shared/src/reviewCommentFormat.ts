@@ -36,9 +36,9 @@ const DEFAULT_LEGACY_REVIEW_COMMENT_ID = "legacy_review-comment_1" as ComposerCo
  */
 function sliceSurrogateSafe(value: string, max: int): string {
   if (value.length <= max) return value;
-  let end = Math.max(0, max);
+  const end = Math.max(0, max);
   const last = value.charCodeAt(end - 1);
-  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  if (last >= 0xd800 && last <= 0xdbff) return value.slice(0, end - 1);
   return value.slice(0, end);
 }
 

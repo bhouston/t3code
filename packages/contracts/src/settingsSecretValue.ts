@@ -124,7 +124,7 @@ export function withSettingsSecrets<Settings extends Readonly<Record<string, unk
 ): Settings {
   const next: Record<string, unknown> = { ...settings };
   for (const { field, key, value } of slots) {
-    next[field] = key === undefined ? value : { ...(next[field] as object), [key]: value };
+    next[field] = key === undefined ? value : { ...Object(next[field]), [key]: value };
   }
   return next as Settings;
 }

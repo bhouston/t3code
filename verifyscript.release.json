@@ -1,0 +1,4 @@
+{
+  "extends": "./verifyscript.tsconfig.json",
+  "include": ["packages/shared/src/cliRelease.ts", "packages/shared/src/semver.ts"]
+}
