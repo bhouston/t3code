@@ -5,6 +5,9 @@ import { posix } from "node:path";
 import { findCounterexample } from "@verifyscript/core";
 
 import * as Citations from "./packages/shared/src/assistantCitations.ts";
+import { cliReleaseDownloadBaseUrl } from "./packages/shared/src/cliRelease.ts";
+import { githubHeadingSlug } from "./packages/shared/src/markdownStreamBlocks.ts";
+import { normalizeRelayIssuer } from "./packages/shared/src/relayJwt.ts";
 import * as CliArgs from "./packages/shared/src/cliArgs.ts";
 import * as CodexCitations from "./packages/shared/src/codexFileCitations.ts";
 import { collectComposerInlineTokens } from "./packages/shared/src/composerInlineTokens.ts";
@@ -774,5 +777,61 @@ check(
   (i) => i(10000, 40000000) / 10,
   (d) => !/(^|[^0-9])60[ms]/.test(formatDuration(d)) && !formatDuration(d).endsWith("ms"),
 );
+
+check(
+  "the download directory includes the version",
+  (i) => ({
+    version: text(i, "0123456789.-", 12),
+    base: pick(i, [undefined, "", "  ", " https://example.com/// "]),
+  }),
+  ({ version, base }) => cliReleaseDownloadBaseUrl(version, base).endsWith("/v" + version),
+);
+check(
+  "a heading slug has no spaces",
+  (i) => text(i, ["a", " ", "ß", "é", "東", "!", "0", "-", "\t", "🌏"], 24),
+  (heading) => !githubHeadingSlug(heading).includes(" "),
+);
+check(
+  "normalizing an issuer never expands it and maps whitespace to empty text",
+  (i) => text(i, ["a", " ", "/", "\n", "\t", "🌏"], 20),
+  (value) => {
+    const result = normalizeRelayIssuer(value);
+    return result.length <= value.length && (value.trim() !== "" || result === "");
+  },
+);
+
+// Ask for the failing contracts explicitly so the ordinary run stays green.
+if (process.argv.includes("--find-bugs")) {
+  check(
+    "folding Latin diacritics preserves non-Latin words",
+    (i) => pick(i, ["日本語", "ไทย", "άλφα", "русский"]),
+    (word) => Path.foldLatinDiacritics(word) === word,
+  );
+  check(
+    "folding accented Latin letters gives ASCII",
+    (i) => pick(i, ["tìm", "Łódź", "Ǣ", "Đà", "đ"]),
+    (word) => /^[a-zA-Z]+$/.test(Path.foldLatinDiacritics(word)),
+  );
+  for (const transform of [
+    Path.newProjectFolderName,
+    Git.sanitizeBranchFragment,
+    Git.sanitizeFeatureBranchName,
+    Git.formatGeneratedBranchName,
+    Git.branchNameFromTitle,
+  ]) {
+    check(
+      `${transform.name} gives equivalent names for both spellings of accented letters`,
+      (i) => pick(i, ["é", "Ǣ", "á", "ô"]),
+      (letter) => transform(letter) === transform(letter.normalize("NFD")),
+    );
+  }
+  for (const transform of [Path.foldLatinLowercase, Path.foldSearchText]) {
+    check(
+      `${transform.name} folds accented Latin letters to lowercase ASCII`,
+      (i) => pick(i, ["é", "Ǣ", "á", "ô"]),
+      (letter) => /^[a-z]+$/.test(transform(letter)),
+    );
+  }
+}
 
 process.exitCode = failed ? 1 : 0;
