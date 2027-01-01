@@ -71,9 +71,9 @@
     "@effect/tsgo": "0.80.0",
     "@shadcn/lint": "0.1.5",
     "@types/node": "catalog:",
-    "@verifyscript/core": "0.0.24",
+    "@verifyscript/core": "0.0.25",
     "knip": "6.53.0",
-    "verifyscript": "0.0.24",
+    "verifyscript": "0.0.25",
     "vite-plus": "catalog:"
   },
   "engines": {
