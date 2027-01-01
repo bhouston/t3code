@@ -1,5 +1,8 @@
 import type { int } from "@verifyscript/core";
 // GitHub keeps Ruby's \p{Word} (UTS #18 \w), spaces and hyphens.
+/**
+ * @ensures !result.includes(" ")
+ */
 export function githubHeadingSlug(text: string): string {
   return text
     .trim()

@@ -16,6 +16,9 @@ function plainText(node: Nodes): string {
   return "children" in node ? node.children.map(plainText).join("") : "";
 }
 
+/**
+ * @ensures result.length <= text.length
+ */
 const lettersAndDigits = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "");
 
 /** iOS sends the first paragraph whole. Android cuts it at a hard break, or any break with hard breaks on. */

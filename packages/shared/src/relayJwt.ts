@@ -51,6 +51,10 @@ export class RelayJwtError extends Schema.TaggedError<RelayJwtError>()("RelayJwt
 
 export type RelayJwtClaims = Readonly<Record<string, Schema.Json>>;
 
+/**
+ * @ensures result.length <= value.length
+ * @ensures implies(value.trim() === "", result === "")
+ */
 export function normalizeRelayIssuer(value: string): string {
   return value.trim().replace(/\/+$/gu, "");
 }
@@ -65,6 +69,10 @@ export const decodeRelayJwt = Effect.fn("relayJwt.decode")(function* (
   return unverified.claims;
 });
 
+/**
+ * @ensures result.length <= value.length
+ * @ensures implies(!value.includes("\\n"), result === value.trim())
+ */
 function normalizePem(value: string): string {
   return value.replace(/\\n/gu, "\n").trim();
 }
