@@ -142,12 +142,10 @@ const CODEX_DIRECTIVE_SYNTAX = codexDirectiveSyntax();
 const CODEX_DIRECTIVE_FROM_MARKDOWN = directiveFromMarkdown();
 
 /**
- * @requires node.position === undefined || (Number.isSafeInteger(node.position.start.offset) && Number.isSafeInteger(node.position.end.offset))
- * @ensures aNodeWithoutAPlaceHasNoSource: implies(node.position === undefined, result === "")
+ * @requires (start === undefined || Number.isSafeInteger(start)) && (end === undefined || Number.isSafeInteger(end))
+ * @ensures aNodeWithoutAPlaceHasNoSource: implies(start === undefined || end === undefined, result === "")
  */
-function sourceForNode(node: MarkdownAstNode, source: string): string {
-  const start = node.position?.start.offset;
-  const end = node.position?.end.offset;
+function sourceForNode(start: number | undefined, end: number | undefined, source: string): string {
   return start === undefined || end === undefined ? "" : source.slice(start, end);
 }
 
@@ -157,7 +155,7 @@ function textContent(node: MarkdownAstNode): string {
 
 function sourceForDirective(node: MarkdownAstNode, source: string, marker: ":" | "::"): string {
   const prefix = `${marker}${node.name ?? ""}`;
-  const slicedSource = sourceForNode(node, source);
+  const slicedSource = sourceForNode(node.position?.start.offset, node.position?.end.offset, source);
   if (slicedSource.startsWith(prefix)) return slicedSource;
 
   const label = node.children?.length ? `[${textContent(node)}]` : "";
