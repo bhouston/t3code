@@ -97,8 +97,9 @@ const boundedName = (value: unknown) =>
     ? value
     : undefined;
 
-export function readMcpAppReference(value: unknown): McpAppReference | undefined {
-  if (!Predicate.isObject(value)) return undefined;
+export function readMcpAppReference(input: unknown): McpAppReference | undefined {
+  if (!Predicate.isObject(input)) return undefined;
+  const value: Record<string, unknown> = input;
   const attachmentId = boundedName(value.attachmentId);
   const server = boundedName(value.server);
   const tool = boundedName(value.tool);
