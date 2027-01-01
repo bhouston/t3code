@@ -2500,15 +2500,20 @@ function matchHint(
   for (const token of tokens) {
     if (fillerOptional && FILLER_WORDS.has(token)) continue;
     words++;
-    const inProject = thread.projectTitle ? holds(thread.projectTitle, token) : undefined;
+    const projectTitle = thread.projectTitle;
+    const inProject = projectTitle ? holds(projectTitle, token) : undefined;
     if (inProject) projectRanges.push(...inProject);
-    else if (!thread.environmentLabel || !holds(thread.environmentLabel, token)) rest.push(token);
+    else {
+      const environmentLabel = thread.environmentLabel;
+      if (!environmentLabel || !holds(environmentLabel, token)) rest.push(token);
+    }
   }
   if (rest.length === words) return undefined;
   if (rest.length > 0) return hintFor(rest.join(" "));
-  if (!thread.projectTitle || projectRanges.length === 0) return undefined;
+  const projectTitle = thread.projectTitle;
+  if (!projectTitle || projectRanges.length === 0) return undefined;
   const ranges = mergeRanges(projectRanges);
-  return { field: "project", label: "Project", text: thread.projectTitle, ranges };
+  return { field: "project", label: "Project", text: projectTitle, ranges };
 }
 
 interface PreparedThreadFields {
