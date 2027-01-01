@@ -135,7 +135,7 @@ export type TraceRecord = EffectTraceRecord | OtlpTraceRecord;
  * @ensures implies(value === "" || value === "1a" || value === "a b", !result)
  * @ensures implies(value === "HttpError" || value === "a.b/c:d-e_f", result)
  */
-function isStructuralTag(value: unknown): value is string {
+function isStructuralTag(value: unknown): boolean {
   return (
     typeof value === "string" &&
     value.length > 0 &&
@@ -147,7 +147,7 @@ function isStructuralTag(value: unknown): value is string {
 export function errorTag(error: unknown): string {
   try {
     if (typeof error === "object" && error !== null && "_tag" in error) {
-      return isStructuralTag(error._tag) ? error._tag : "TaggedError";
+      return isStructuralTag(error._tag) ? (error._tag as string) : "TaggedError";
     }
     if (error instanceof Error) {
       return isStructuralTag(error.name) ? error.name : "Error";
