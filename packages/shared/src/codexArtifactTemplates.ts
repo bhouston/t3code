@@ -44,10 +44,12 @@ export type CodexArtifactTemplateAttributes = Readonly<Record<string, string | n
 const WINDOWS_DRIVE_PATH_REGEX = /^[A-Za-z]:[\\/]/;
 const WINDOWS_UNC_PATH_REGEX = /^(?:\\\\[^\\]+\\[^\\]+|\/\/[^/]+\/[^/]+)/;
 
+/** @ensures result === (value === 'document' || value === 'presentation' || value === 'spreadsheet' || value === 'site' || value === 'google-docs' || value === 'google-slides' || value === 'google-sheets' || value === 'image' || value === 'email' || value === 'slack') */
 function isCodexArtifactTemplateKind(value: unknown): value is CodexArtifactTemplateKind {
   return CODEX_ARTIFACT_TEMPLATE_KINDS.some((kind) => kind === value);
 }
 
+/** @ensures result === (value === 'imagegen' || value === 'product-design') */
 function isCodexArtifactTemplateGalleryKind(
   value: unknown,
 ): value is CodexArtifactTemplateGalleryKind {

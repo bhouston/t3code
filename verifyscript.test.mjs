@@ -48,6 +48,11 @@ import { blankCodexQuestionFences } from "./packages/shared/src/codexQuestionBlo
 import { ascendingRangeLookup } from "./packages/shared/src/markdownRanges.ts";
 import * as Monogram from "./packages/shared/src/projectMonogram.ts";
 
+import { remainingPercent } from "./packages/shared/src/usageLimits.ts";
+import { formatProviderSkillDisplayName } from "./packages/shared/src/inlineSkills.ts";
+import { isThemeAppearance } from "./packages/shared/src/themeFile.ts";
+import { resolveCodexArtifactTemplate } from "./packages/shared/src/codexArtifactTemplates.ts";
+
 let failed = 0;
 function check(name, input, property, numRuns = 5000) {
   const failure = findCounterexample(input, property, { numRuns });
@@ -833,5 +838,61 @@ if (process.argv.includes("--find-bugs")) {
     );
   }
 }
+
+check(
+  "remaining percentage stays bounded and handles both ends",
+  (i) => pick(i, [0, 100, i(0, 10000) / 100]),
+  (usedPercent) => {
+    const result = remainingPercent({ id: "primary", kind: "weekly", label: "Primary", usedPercent });
+    return Number.isInteger(result) && result >= 0 && result <= 100 &&
+      (usedPercent !== 100 || result === 0) && (usedPercent !== 0 || result === 100);
+  },
+);
+
+check(
+  "a nonempty skill name always has a display label",
+  (i) => ({
+    name: text(i, anyCharacter, 12),
+    displayName: pick(i, [undefined, null, "", " \t", text(i, anyCharacter, 16)]),
+  }),
+  (skill) => {
+    const result = formatProviderSkillDisplayName(skill);
+    return (result.length > 0 || skill.name.length === 0) &&
+      (skill.displayName?.trim() || result === skill.name) &&
+      (!skill.displayName?.trim() || result === skill.displayName.trim());
+  },
+);
+
+check(
+  "file display names use normalized Unicode in the final segment",
+  (i) => text(i, ["a", "b", "e\u0301", "é", "漢"], 15),
+  (name) => Path.fileDisplayName(name ? "/root/" + name : name) === name.normalize("NFC"),
+);
+
+check(
+  "both supported theme appearances are recognized",
+  (i) => pick(i, ["light", "dark", "Light", "system", null, false, i(0, 9), text(i, anyCharacter, 8)]),
+  (value) => isThemeAppearance(value) === (value === "light" || value === "dark"),
+);
+
+const artifactKinds = [
+  "document", "presentation", "spreadsheet", "site", "google-docs",
+  "google-slides", "google-sheets", "image", "email", "slack",
+];
+const galleryKinds = ["imagegen", "product-design"];
+check(
+  "template resolution rejects invalid artifact and gallery tags",
+  (i) => ({
+    artifact_kind: pick(i, [...artifactKinds, "", "unknown", null]),
+    gallery_kind: pick(i, [...galleryKinds, undefined, "other", ""]),
+  }),
+  (tags) => {
+    const template = resolveCodexArtifactTemplate({
+      ...tags, display_name: "Example", skill_directory: "/root", skill_name: "artifact-template-sample",
+    });
+    return (template !== null) === (artifactKinds.includes(tags.artifact_kind) &&
+      (tags.gallery_kind === undefined || galleryKinds.includes(tags.gallery_kind)));
+  },
+);
 
 process.exitCode = failed ? 1 : 0;

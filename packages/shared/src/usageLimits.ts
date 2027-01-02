@@ -1014,6 +1014,7 @@ export function collectLimitNotices(
   return [...notices];
 }
 
+/** @ensures (window.usedPercent !== 100 || result === 0) && (window.usedPercent !== 0 || result === 100) */
 export function remainingPercent(window: ServerProviderUsageWindow): number {
   return Math.round(100 - Math.max(0, Math.min(100, window.usedPercent)));
 }

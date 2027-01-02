@@ -47,7 +47,7 @@
     "scenarios": "vp run --filter @t3tools/scripts scenarios",
     "scenarios:prove": "node scripts/prove-scenario.ts",
     "test": "vp run -r test",
-    "verify": "vsc && vsc check --project verifyscript.release.json && vsc check --project verifyscript.theme.json",
+    "verify": "vsc && vsc check --project verifyscript.release.json && vsc check --project verifyscript.theme.json && vsc --config verify.composer.config.js",
     "test:cached": "node scripts/test-cached.ts",
     "test:resource-monitor": "cargo test --locked --manifest-path native/resource-monitor/Cargo.toml",
     "fmt": "vp fmt",
@@ -71,9 +71,9 @@
     "@effect/tsgo": "0.80.0",
     "@shadcn/lint": "0.1.5",
     "@types/node": "catalog:",
-    "@verifyscript/core": "0.0.25",
+    "@verifyscript/core": "0.0.26",
     "knip": "6.53.0",
-    "verifyscript": "0.0.25",
+    "verifyscript": "0.0.26",
     "vite-plus": "catalog:"
   },
   "engines": {

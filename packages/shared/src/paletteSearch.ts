@@ -191,6 +191,7 @@ function foldInPlace(text: string): string {
   return text.replace(/[\u0080-\uffff]/g, foldUnit).toLowerCase();
 }
 
+/** @ensures result.length <= word.length */
 function stripCombiningAccents(word: string): string {
   return word.replace(COMBINING_ACCENTS, "");
 }

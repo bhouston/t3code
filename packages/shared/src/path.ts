@@ -230,7 +230,9 @@ export function fileBasename(path: string): string {
   return separatorIndex >= 0 ? trimmed.slice(separatorIndex + 1) : trimmed;
 }
 
-/** A path's last segment composed to NFC for display: macOS stores many names in NFD. */
+/** A path's last segment composed to NFC for display: macOS stores many names in NFD.
+ * @ensures path.length !== 0 || result.length === 0
+ */
 export function fileDisplayName(path: string): string {
   return fileBasename(path).normalize("NFC");
 }
